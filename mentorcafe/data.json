@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T13:26:26.190Z",
+  "updatedAt": "2026-12-06T13:28:35.068Z",
   "levels": {
     "Wcrhu": 6,
     "miodeq": 4,
@@ -9,15 +9,6 @@
     "tlewandster": 2
   },
   "tasks": [
-    {
-      "id": "tmxbtanbjt2qh",
-      "link": "",
-      "task": "TEST",
-      "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T13:26:26.190Z"
-    },
     {
       "id": "t01",
       "link": "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558",
