@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/styles.css?v=9" />
+  <link rel="stylesheet" href="assets/styles.css?v=11" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 </head>
 <body>
@@ -134,7 +134,7 @@
   </main>
 
   <footer class="site-footer">
-    <p>Mentor Café 2026 · Łódź — spotkanie w celu wspólnego doskonalenia edycji map Waze.</p>
+    <p>Mentor Café 2026 · Łódź — spotkanie w celu wspólnego doskonalenia edycji map Waze. <span class="build">wersja 4</span></p>
   </footer>
 
   <div class="admin-bar" id="adminBar" hidden>
@@ -178,13 +178,13 @@
         <svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4" /><path d="M12 12h9M17 12v3M20 12v2.5" /></svg>
       </div>
       <h2>Token GitHub</h2>
-      <p class="muted">Fine-grained token z uprawnieniem <strong>Contents: Read and write</strong>, tylko dla repo <code>miodeq-ofc/waze-addons</code>. Wklejasz go raz na tej przeglądarce — zostaje w niej i leci wyłącznie na api.github.com.</p>
+      <p class="muted">Fine-grained token z uprawnieniem <strong>Contents: Read and write</strong>, tylko dla repo <code>miodeq-ofc/waze-addons</code>. Wklejasz go <strong>raz na danej przeglądarce</strong> — zostaje w niej (nigdy w kodzie strony) i leci wyłącznie na api.github.com. Przy kolejnych logowaniach podstawia się sam.</p>
       <label class="field">
         <span>Token</span>
         <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" />
       </label>
       <label class="check-line">
-        <input id="tokenRemember" type="checkbox" />
+        <input id="tokenRemember" type="checkbox" checked />
         <span>Zapamiętaj na tym urządzeniu</span>
       </label>
       <p class="form-error" id="tokenError" hidden></p>
@@ -197,6 +197,6 @@
 
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="assets/app.js?v=9" defer></script>
+  <script src="assets/app.js?v=11" defer></script>
 </body>
 </html>

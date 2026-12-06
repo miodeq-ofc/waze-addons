@@ -1097,6 +1097,14 @@ body.is-admin .toast { bottom: 96px; }
   border-top: 1px solid var(--line);
 }
 
+/* znacznik wersji w stopce — od razu widać, czy strona jest świeża */
+.site-footer .build {
+  opacity: 0.6;
+  letter-spacing: 0.05em;
+  white-space: nowrap;
+  color: var(--green);
+}
+
 /* ---------------- ukrywanie elementów admina ---------------- */
 
 body:not(.is-admin) .admin-only { display: none !important; }
