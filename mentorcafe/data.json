@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T14:39:15.881Z",
+  "updatedAt": "2026-12-06T14:39:18.023Z",
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -129,7 +129,7 @@
     {
       "id": "tmxby6ap52dif",
       "link": "",
-      "task": "",
+      "task": "TEST 2",
       "assignee": "",
       "done": false,
       "doneBy": "",
