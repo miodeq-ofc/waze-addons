@@ -171,7 +171,10 @@
 
   async function readRepoData() {
     try {
-      const response = await fetch(DATA_FILE + "?t=" + Date.now(), { cache: "no-store" });
+      const response = await fetch(DATA_FILE + "?nocache=" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), {
+        cache: "no-store",
+        headers: { "Cache-Control": "no-cache", Pragma: "no-cache" }
+      });
       if (!response.ok) return null;
       const json = await response.json();
       return json && typeof json === "object" ? normalize(json) : null;
@@ -320,14 +323,6 @@
 
   const editorCount = () => ROSTER.filter((person) => person.role === "editor").length;
 
-  const formatWhen = (iso) => {
-    if (!iso) return "";
-    const date = new Date(iso);
-    if (Number.isNaN(date.getTime())) return "";
-    return date.toLocaleDateString("pl-PL", { day: "2-digit", month: "2-digit" }) +
-      ", " + date.toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
-  };
-
   let toastTimer = null;
 
   function toast(message) {
@@ -426,12 +421,7 @@
   }
 
   function doneCell(task) {
-    if (task.done) {
-      const meta = task.doneBy
-        ? '<span class="done-meta">' + esc(task.doneBy) + " · " + esc(formatWhen(task.doneAt)) + "</span>"
-        : "";
-      return '<span class="done-pill">✓ Zaliczone</span>' + meta;
-    }
+    if (task.done) return '<span class="done-pill">✓ Zaliczone</span>';
     return '<span class="todo-pill">Do wykonania</span>';
   }
 
@@ -454,10 +444,11 @@
 
     return (
       '<tr class="' + (task.done ? "done" : "") + '">' +
-        '<td class="col-link">' + linkCell + "</td>" +
-        '<td class="col-editor">' + editorCell + "</td>" +
-        '<td class="col-task">' + (esc(task.task) || '<span class="muted">—</span>') + "</td>" +
-        '<td class="col-done">' + doneCell(task) + "</td>" +
+        '<td class="col-link" data-label="Link">' + linkCell + "</td>" +
+        '<td class="col-editor" data-label="Edytor">' + editorCell + "</td>" +
+        /* treść zadania widać dopiero po zaliczeniu — wcześniej tylko kreska */
+        '<td class="col-task" data-label="Zadanie do wykonania">' + (task.done ? (esc(task.task) || '<span class="muted">—</span>') : '<span class="muted">—</span>') + "</td>" +
+        '<td class="col-done" data-label="Status">' + doneCell(task) + "</td>" +
       "</tr>"
     );
   }
@@ -472,19 +463,19 @@
 
     return (
       '<tr class="' + (task.done ? "done" : "") + '">' +
-        '<td class="col-link">' +
+        '<td class="col-link" data-label="Link">' +
           '<input class="cell-input" type="url" data-act="link" data-id="' + esc(task.id) + '" value="' + esc(task.link) + '" placeholder="https://www.waze.com/pl/editor?…" spellcheck="false" aria-label="Link permalink" />' +
         "</td>" +
-        '<td class="col-editor">' +
+        '<td class="col-editor" data-label="Edytor">' +
           '<select class="cell-select" data-act="assignee" data-id="' + esc(task.id) + '" aria-label="Przypisz edytora">' +
             '<option value=""' + (task.assignee ? "" : " selected") + ">— nieprzypisany —</option>" +
             options +
           "</select>" +
         "</td>" +
-        '<td class="col-task">' +
+        '<td class="col-task" data-label="Zadanie do wykonania">' +
           '<input class="cell-input" type="text" data-act="task" data-id="' + esc(task.id) + '" value="' + esc(task.task) + '" placeholder="Co trzeba zrobić?" aria-label="Zadanie do wykonania" />' +
         "</td>" +
-        '<td class="col-done">' +
+        '<td class="col-done" data-label="Status">' +
           '<label class="check">' +
             '<input type="checkbox" data-act="toggle" data-id="' + esc(task.id) + '"' + (task.done ? " checked" : "") + ' aria-label="Zadanie zaliczone" />' +
             '<span class="check-box" aria-hidden="true"></span>' +
@@ -834,17 +825,22 @@
 
   /* ---------------- odświeżanie z data.json (co 60 s) ---------------- */
 
+  /* Odświeżanie tylko danych tabeli — strona się nie przeładowuje */
   async function pollRemote() {
     if (pushBusy || pendingLabels.size > 0) return;
 
     const remote = await readRepoData();
-    if (!remote || !remote.updatedAt) return;
-    if (remote.updatedAt <= (data.updatedAt || "")) return;
+    if (!remote) return;
+
+    /* nie nadpisuj świeższych zmian lokalnych, które dopiero lecą na GitHub */
+    if (remote.updatedAt && data.updatedAt && remote.updatedAt < data.updatedAt) return;
+
+    /* porównanie treści: działa też, gdy znacznik czasu się nie zmienił */
+    if (JSON.stringify(remote) === JSON.stringify(data)) return;
 
     data = remote;
     saveLocal();
     renderAll();
-    toast("Tabela zaktualizowana z data.json");
   }
 
   setInterval(pollRemote, REFRESH_MS);

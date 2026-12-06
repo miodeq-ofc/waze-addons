@@ -813,15 +813,6 @@ body:not(.is-admin) .tasks-table tbody tr.done .link-text {
   font-weight: 800;
 }
 
-.done-meta {
-  display: block;
-  margin-top: 4px;
-  font-size: 0.6rem;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--muted);
-}
-
 .check { display: inline-flex; cursor: pointer; }
 
 .check input {
@@ -1131,8 +1122,55 @@ body:not(.is-admin) .admin-only { display: none !important; }
   .search { flex: 1 1 100%; min-width: 0; }
   .brand-text em { display: none; }
   .admin-note { display: none; }
-  .tasks-table { min-width: 740px; }
   .me-actions .btn { flex: 1 1 auto; }
+
+  /* wąski ekran: tabela zamienia się w karty — bez poziomego suwaka */
+  .table-wrap {
+    overflow-x: visible;
+    border: 0;
+    border-radius: 0;
+    background: none;
+  }
+
+  .tasks-table { display: block; min-width: 0; }
+  .tasks-table thead { display: none; }
+
+  .tasks-table tbody { display: grid; gap: 10px; }
+
+  .tasks-table tbody tr {
+    display: block;
+    padding: 14px 16px;
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    background: rgba(6, 14, 24, 0.55);
+  }
+
+  .tasks-table tbody td {
+    display: block;
+    width: auto;
+    padding: 0;
+    border: 0;
+    text-align: left !important;
+  }
+
+  .tasks-table tbody td + td { margin-top: 9px; }
+
+  .tasks-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 3px;
+    font-size: 0.58rem;
+    font-weight: 800;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .tasks-table tbody td.col-actions::before { content: none; }
+  .tasks-table tbody td.col-actions { margin-top: 10px; }
+  .tasks-table tbody td.col-actions .icon-btn { width: 100%; }
+
+  .link-chip { max-width: 100%; }
 }
 
 @media (max-width: 460px) {
