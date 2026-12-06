@@ -13,6 +13,10 @@
   const DATA_FILE = "data.json";
   const ADMIN_PASSWORD = "1912";
   const REFRESH_MS = 60000;
+
+  /* Token GitHub wpisany na stałe: po podaniu hasła admina jest już podstawiony,
+     niczego nie trzeba wklejać. Wklej wartość github_pat_… między cudzysłowy. */
+  const GH_TOKEN = "";
   const PUSH_DELAY_MS = 1200;
   const WAZE_PROFILE = "https://www.waze.com/pl/user/editor/";
 
@@ -116,7 +120,7 @@
   };
 
   let data = clone(DEFAULT_DATA);
-  let admin = sessionStorage.getItem(ADMIN_KEY) === "1";
+  let admin = false;
   let query = "";
 
   /* ---------------- dane ---------------- */
@@ -183,7 +187,7 @@
   /* ---------------- token + GitHub ---------------- */
 
   function getToken() {
-    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || "";
+    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || GH_TOKEN || "";
   }
 
   function storeToken(value, remember) {
@@ -543,14 +547,15 @@
   function applyAdminChrome() {
     document.body.classList.toggle("is-admin", admin);
     $("#adminBar").hidden = !admin;
+    const tokenBtn = $("#tokenBtn");
+    if (tokenBtn) tokenBtn.hidden = Boolean(GH_TOKEN);
     $("#adminBtn").classList.toggle("active", admin);
     $("#adminBtnLabel").textContent = admin ? "Wyloguj" : "Admin";
   }
 
   function setAdmin(next) {
     admin = Boolean(next);
-    if (admin) sessionStorage.setItem(ADMIN_KEY, "1");
-    else sessionStorage.removeItem(ADMIN_KEY);
+    sessionStorage.removeItem(ADMIN_KEY);
     applyAdminChrome();
     renderAll();
     if (admin) {
