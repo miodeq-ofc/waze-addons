@@ -27,12 +27,12 @@
 
   /* Oficjalne ikony poziomów WME — pobrane raz, leżą lokalnie */
   const LEVELS = [
-    { n: 1, label: "Level One", file: "assets/levels/L1.svg" },
-    { n: 2, label: "Level Two", file: "assets/levels/L2.svg" },
-    { n: 3, label: "Level Three", file: "assets/levels/L3.svg" },
-    { n: 4, label: "Level Four", file: "assets/levels/L4.svg" },
-    { n: 5, label: "Level Five", file: "assets/levels/L5.svg" },
-    { n: 6, label: "Level Six", file: "assets/levels/L6.svg" }
+    { n: 1, label: "Level 1", file: "assets/levels/L1.svg" },
+    { n: 2, label: "Level 2", file: "assets/levels/L2.svg" },
+    { n: 3, label: "Level 3", file: "assets/levels/L3.svg" },
+    { n: 4, label: "Level 4", file: "assets/levels/L4.svg" },
+    { n: 5, label: "Level 5", file: "assets/levels/L5.svg" },
+    { n: 6, label: "Level 6", file: "assets/levels/L6.svg" }
   ];
 
   const UNKNOWN_LEVEL_ICON = "assets/levels/unknown.svg";
@@ -41,27 +41,13 @@
   /* Wcrhu pierwszy jako mentor, miodeq pod nim */
   const ROSTER = [
     { nick: "Wcrhu", role: "mentor", level: 6 },
-    { nick: "miodeq", role: "mentor", level: 4 },
+    { nick: "Miodeq", role: "mentor", level: 4 },
     { nick: "rosmana06", role: "editor", level: 2 },
     { nick: "squnxik", role: "editor", level: 3 },
     { nick: "tlewandster", role: "editor", level: 2 }
   ];
 
-  /* Zadania z Łodzi — 1:1 z listy przekazanej przez admina */
-  const TASKS = [
-    { link: "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558", task: "Split, poprawa segmentów" },
-    { link: "https://waze.com/pl/editor?env=row&lat=51.39178&lon=21.14836&zoomLevel=20&nodes=112063976", task: "Split północ aż do kolejnego skrzyżowania" },
-    { link: "https://waze.com/pl/editor?env=row&lat=51.41986&lon=21.16351&zoomLevel=20&segments=103599963", task: "Zawracanie do poprawy" },
-    { link: "https://www.waze.com/pl/editor/?env=row&lat=51.38764&lon=21.14906&zoomLevel=19&nodes=125004222&tab=feature_editor", task: "Ścieżki się rozjeżdżają" },
-    { link: "https://waze.com/pl/editor?env=row&lat=51.37923&lon=21.12866&zoomLevel=20&nodes=112116318", task: "Skrzyżowanie typu H, do przeciągnięcia płn-płd" },
-    { link: "https://waze.com/pl/editor?env=row&lat=51.37310&lon=21.12645&zoomLevel=19&nodes=125112717", task: "Split, skrzyżowanie typu T" },
-    { link: "https://waze.com/pl/editor?env=row&lat=51.37504&lon=21.15632&zoomLevel=19&nodes=178779638", task: "Split, skrzyżowanie typu T" },
-    { link: "https://waze.com/pl/editor?env=row&lat=51.36825&lon=21.15679&zoomLevel=19&nodes=226628241", task: "Split, skrzyżowanie typu T" },
-    { link: "https://waze.com/pl/editor?env=row&lat=51.40303&lon=21.11707&zoomLevel=20&nodes=156659671", task: "Skrzyżowanie typu H, bypass" },
-    { link: "https://waze.com/pl/editor?env=row&lat=51.40566&lon=21.15111&zoomLevel=20&nodes=233443901", task: "Co w tym skrzyżowaniu jest źle, chodzi o 15m" },
-    { link: "https://waze.com/pl/editor?env=row&lat=51.40571&lon=21.12036&zoomLevel=20&nodes=97098915", task: "Brakuje segmentu, przerobić na H" },
-    { link: "https://waze.com/pl/editor?env=row&lat=51.42583&lon=21.15849&zoomLevel=20&nodes=254909381", task: "Łatwy split" }
-  ];
+  /* Lista zadań NIE jest wpisana w kod — jedynym źródłem jest zawsze data.json */
 
   const $ = (selector, root = document) => root.querySelector(selector);
 
@@ -97,22 +83,12 @@
     return levels;
   };
 
-  const defaultTasks = () =>
-    TASKS.map((task, index) => ({
-      id: "t" + String(index + 1).padStart(2, "0"),
-      link: task.link,
-      task: task.task,
-      assignee: "",
-      done: false,
-      doneBy: "",
-      doneAt: ""
-    }));
-
+  /* Awaryjny stan, gdy data.json jest chwilowo nieosiągalny: zero zadań, zero dopisywania */
   const DEFAULT_DATA = {
     version: 5,
     updatedAt: "",
     levels: defaultLevels(),
-    tasks: defaultTasks()
+    tasks: []
   };
 
   let data = clone(DEFAULT_DATA);
@@ -148,7 +124,7 @@
       version: 5,
       updatedAt: typeof source.updatedAt === "string" ? source.updatedAt : "",
       levels: levels,
-      tasks: Array.isArray(source.tasks) ? tasks : defaultTasks()
+      tasks: tasks
     };
   }
 
@@ -726,12 +702,17 @@
     if (!$("#tokenModal").hidden) closeToken();
   });
 
-  $("#resetBtn").addEventListener("click", () => {
-    if (!window.confirm("Przywrócić stan startowy: 12 zadań, zero przypisań i zaliczeń? Zmiana od razu pójdzie na GitHub.")) return;
-    data = clone(DEFAULT_DATA);
-    commit("reset danych");
+  /* Zadania żyją tylko w data.json — „odśwież” pobiera je stamtąd ponownie */
+  $("#resetBtn").addEventListener("click", async () => {
+    const remote = await readRepoData();
+    if (!remote) {
+      toast("Nie udało się pobrać data.json — spróbuj za chwilę");
+      return;
+    }
+    data = remote;
+    saveLocal();
     renderAll();
-    toast("Przywrócono stan startowy");
+    toast("Wczytano zadania prosto z data.json");
   });
 
   $("#addTaskBtn").addEventListener("click", () => {
@@ -851,13 +832,14 @@
   /* ---------------- start ---------------- */
 
   async function boot() {
-    const stored = readStore();
     const remote = await readRepoData();
 
-    if (stored && remote && remote.updatedAt && remote.updatedAt > (stored.updatedAt || "")) {
+    /* data.json jest źródłem prawdy; localStorage to tylko podręczna kopia */
+    if (remote) {
       data = remote;
+      saveLocal();
     } else {
-      data = stored || remote || clone(DEFAULT_DATA);
+      data = readStore() || clone(DEFAULT_DATA);
     }
 
     applyAdminChrome();

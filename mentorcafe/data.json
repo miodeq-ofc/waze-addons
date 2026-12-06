@@ -1,9 +1,9 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T13:28:35.068Z",
+  "updatedAt": "",
   "levels": {
-    "Wcrhu": 6,
     "miodeq": 4,
+    "Wcrhu": 6,
     "rosmana06": 2,
     "squnxik": 3,
     "tlewandster": 2
@@ -14,9 +14,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558",
       "task": "Split, poprawa segmentów",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T13:11:06.270Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t02",
