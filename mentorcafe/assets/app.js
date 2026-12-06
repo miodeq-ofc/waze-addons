@@ -38,13 +38,13 @@
   const UNKNOWN_LEVEL_ICON = "assets/levels/unknown.svg";
 
   /* Skład spotkania na stałe — bez zapisów, bez dodawania osób */
-  /* miodeq pierwszy jako mentor, Wcrhu na samym dole listy */
+  /* Wcrhu pierwszy jako mentor, miodeq pod nim */
   const ROSTER = [
+    { nick: "Wcrhu", role: "mentor", level: 6 },
     { nick: "miodeq", role: "mentor", level: 4 },
     { nick: "rosmana06", role: "editor", level: 2 },
     { nick: "squnxik", role: "editor", level: 3 },
-    { nick: "tlewandster", role: "editor", level: 2 },
-    { nick: "Wcrhu", role: "mentor", level: 6 }
+    { nick: "tlewandster", role: "editor", level: 2 }
   ];
 
   /* Zadania z Łodzi — 1:1 z listy przekazanej przez admina */
@@ -410,20 +410,13 @@
     const done = data.tasks.filter((task) => task.done).length;
     $("#editorSummary").textContent =
       editors.length + " edytorów · " + assigned + " z " + data.tasks.length + " zadań przypisanych · " + done + " zaliczonych.";
-
-    const levelStatus = $("#levelStatus");
-    if (levelStatus) {
-      levelStatus.dataset.state = "ok";
-      levelStatus.textContent = "Poziomy WME są wpisane na stałe: " +
-        ROSTER.map((person) => person.nick + " L" + (levelOf(person.nick) || "?")).join(" · ") + ".";
-    }
   }
 
   /* ---------------- render: tabela ---------------- */
 
-  /* Bez admina widać tylko zadania już zaliczone */
+  /* Bez admina widać wszystkie zadania: link, edytor, treść i status */
   function filteredTasks() {
-    const visible = admin ? data.tasks : data.tasks.filter((task) => task.done);
+    const visible = data.tasks;
     const needle = query.trim().toLowerCase();
     if (!needle) return visible;
 
@@ -439,7 +432,7 @@
         : "";
       return '<span class="done-pill">✓ Zaliczone</span>' + meta;
     }
-    return '<span class="muted small">—</span>';
+    return '<span class="todo-pill">Do wykonania</span>';
   }
 
   function viewRow(task) {
@@ -516,16 +509,16 @@
     $("#progressLabel").textContent = percent + "%";
     $("#emptyState").hidden = rows.length > 0;
 
-    $("#tasksTitle").textContent = admin ? "Zadania do wykonania" : "Zadania zaliczone";
+    $("#tasksTitle").textContent = admin ? "Zadania do wykonania" : "Zadania";
 
     $("#tasksSummary").innerHTML = total
       ? "<strong>" + done + "</strong> z <strong>" + total + "</strong> zadań zaliczonych" +
         (query.trim() ? " · filtr: " + rows.length : "")
       : "Brak zadań.";
 
-    $("#emptyState").textContent = admin
+    $("#emptyState").textContent = admin || query.trim()
       ? "Brak wyników — zmień frazę w wyszukiwaniu."
-      : "Nic jeszcze nie jest zaliczone. Tabela wypełni się po spotkaniu.";
+      : "Brak zadań.";
   }
 
   /* ---------------- render zbiorczy ---------------- */

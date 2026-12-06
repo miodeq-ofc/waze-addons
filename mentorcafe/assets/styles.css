@@ -489,12 +489,6 @@ main > * { min-width: 0; }
   cursor: pointer;
 }
 
-.level-status { margin-top: 12px; font-size: 0.72rem; font-weight: 600; line-height: 1.5; color: var(--muted); }
-
-.level-status[data-state="loading"] { color: var(--cyan); }
-.level-status[data-state="ok"] { color: #b6ffdf; }
-.level-status[data-state="fallback"] { color: var(--yellow); }
-
 /* ---------------- banner eventu ---------------- */
 
 .mentor-card {
@@ -708,7 +702,7 @@ main > * { min-width: 0; }
   text-decoration-color: rgba(138, 162, 187, 0.6);
 }
 
-/* bez admina lista to wyłącznie zaliczone zadania — bez przekreśleń */
+/* bez admina zadania bez przekreśleń — czytelna lista dla gościa */
 body:not(.is-admin) .tasks-table tbody tr.done .col-task,
 body:not(.is-admin) .tasks-table tbody tr.done .link-text {
   color: var(--text);
@@ -801,6 +795,20 @@ body:not(.is-admin) .tasks-table tbody tr.done .link-text {
   border: 1px solid rgba(0, 227, 155, 0.5);
   background: rgba(0, 227, 155, 0.14);
   color: #b6ffdf;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+.todo-pill {
+  display: inline-flex;
+  white-space: nowrap;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid rgba(255, 199, 71, 0.45);
+  background: rgba(255, 199, 71, 0.12);
+  color: #ffdd9a;
   font-size: 0.72rem;
   font-weight: 800;
 }
