@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T14:39:18.023Z",
+  "updatedAt": "2026-12-06T14:39:53.938Z",
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -50,36 +50,36 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.37923&lon=21.12866&zoomLevel=20&nodes=112116318",
       "task": "Skrzyżowanie typu H, do przeciągnięcia płn-płd",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "admin",
+      "doneAt": "2026-12-06T14:39:52.512Z"
     },
     {
       "id": "t06",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37310&lon=21.12645&zoomLevel=19&nodes=125112717",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "admin",
+      "doneAt": "2026-12-06T14:39:52.883Z"
     },
     {
       "id": "t07",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37504&lon=21.15632&zoomLevel=19&nodes=178779638",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "admin",
+      "doneAt": "2026-12-06T14:39:53.566Z"
     },
     {
       "id": "t08",
       "link": "https://waze.com/pl/editor?env=row&lat=51.36825&lon=21.15679&zoomLevel=19&nodes=226628241",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "admin",
+      "doneAt": "2026-12-06T14:39:53.938Z"
     },
     {
       "id": "t09",
