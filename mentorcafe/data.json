@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T14:37:35.116Z",
+  "updatedAt": "2026-12-06T14:37:41.597Z",
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -119,7 +119,7 @@
     },
     {
       "id": "tmxby3zyxjgln",
-      "link": "T",
+      "link": "https://github.com/miodeq-ofc/waze-addons/tree/main/mentorcafe",
       "task": "TEST",
       "assignee": "",
       "done": false,
