@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T14:16:09.891Z",
+  "updatedAt": "2026-12-06T14:20:23.002Z",
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -31,7 +31,7 @@
       "id": "t03",
       "link": "https://waze.com/pl/editor?env=row&lat=51.41986&lon=21.16351&zoomLevel=20&segments=103599963",
       "task": "Zawracanie do poprawy",
-      "assignee": "",
+      "assignee": "rosmana06",
       "done": false,
       "doneBy": "",
       "doneAt": ""
@@ -40,7 +40,7 @@
       "id": "t04",
       "link": "https://www.waze.com/pl/editor/?env=row&lat=51.38764&lon=21.14906&zoomLevel=19&nodes=125004222&tab=feature_editor",
       "task": "Ścieżki się rozjeżdżają",
-      "assignee": "",
+      "assignee": "squnxik",
       "done": false,
       "doneBy": "",
       "doneAt": ""
@@ -49,7 +49,7 @@
       "id": "t05",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37923&lon=21.12866&zoomLevel=20&nodes=112116318",
       "task": "Skrzyżowanie typu H, do przeciągnięcia płn-płd",
-      "assignee": "",
+      "assignee": "tlewandster",
       "done": false,
       "doneBy": "",
       "doneAt": ""
