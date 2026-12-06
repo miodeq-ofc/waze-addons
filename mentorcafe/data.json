@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T19:05:07.139Z",
+  "updatedAt": "2026-12-06T19:05:25.230Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -15,108 +15,108 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558",
       "task": "Split, poprawa segmentów",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:07.550Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t02",
       "link": "https://waze.com/pl/editor?env=row&lat=51.39178&lon=21.14836&zoomLevel=20&nodes=112063976",
       "task": "Split północ aż do kolejnego skrzyżowania",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:07.803Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t03",
       "link": "https://waze.com/pl/editor?env=row&lat=51.41986&lon=21.16351&zoomLevel=20&segments=103599963",
       "task": "Zawracanie do poprawy",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:08.099Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t04",
       "link": "https://www.waze.com/pl/editor/?env=row&lat=51.38764&lon=21.14906&zoomLevel=19&nodes=125004222&tab=feature_editor",
       "task": "Ścieżki się rozjeżdżają",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:09.046Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t05",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37923&lon=21.12866&zoomLevel=20&nodes=112116318",
       "task": "Skrzyżowanie typu H, do przeciągnięcia płn-płd",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:08.688Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t06",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37310&lon=21.12645&zoomLevel=19&nodes=125112717",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:09.445Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t07",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37504&lon=21.15632&zoomLevel=19&nodes=178779638",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:09.721Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t08",
       "link": "https://waze.com/pl/editor?env=row&lat=51.36825&lon=21.15679&zoomLevel=19&nodes=226628241",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:10.026Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t09",
       "link": "https://waze.com/pl/editor?env=row&lat=51.40303&lon=21.11707&zoomLevel=20&nodes=156659671",
       "task": "Skrzyżowanie typu H, bypass",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:10.362Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t10",
       "link": "https://waze.com/pl/editor?env=row&lat=51.40566&lon=21.15111&zoomLevel=20&nodes=233443901",
       "task": "Co w tym skrzyżowaniu jest źle, chodzi o 15m",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:10.666Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t11",
       "link": "https://waze.com/pl/editor?env=row&lat=51.40571&lon=21.12036&zoomLevel=20&nodes=97098915",
       "task": "Brakuje segmentu, przerobić na H",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:10.962Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t12",
       "link": "https://waze.com/pl/editor?env=row&lat=51.42583&lon=21.15849&zoomLevel=20&nodes=254909381",
       "task": "Łatwy split",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T18:57:11.232Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "tmxc7nwde5tbh",
