@@ -10,18 +10,15 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="assets/styles.css" />
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23060c15'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%2300e39b'/%3E%3Ccircle cx='26' cy='29' r='3' fill='%2306100d'/%3E%3Ccircle cx='38' cy='29' r='3' fill='%2306100d'/%3E%3Cpath d='M24 37c2.4 4 5.2 6 8 6s5.6-2 8-6' fill='none' stroke='%2306100d' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+  <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 </head>
 <body>
 
   <header class="topbar">
     <a class="brand" href="#top" aria-label="Mentor Café 2026 — przejdź na górę">
       <span class="brand-mark" aria-hidden="true">
-        <svg viewBox="0 0 64 64">
-          <circle cx="32" cy="32" r="29" fill="#00e39b" />
-          <circle cx="23" cy="27" r="4.4" fill="#04140f" />
-          <circle cx="41" cy="27" r="4.4" fill="#04140f" />
-          <path d="M19 38c3.2 6.4 8 9.4 13 9.4S41.8 44.4 45 38" fill="none" stroke="#04140f" stroke-width="4.6" stroke-linecap="round" />
+        <svg viewBox="0 0 24 24" role="img" fill="currentColor">
+          <path d="M13.218 0C9.915 0 6.835 1.49 4.723 4.148c-1.515 1.913-2.31 4.272-2.31 6.706v1.739c0 .894-.62 1.738-1.862 1.813-.298.025-.547.224-.547.522-.05.82.82 2.31 2.012 3.502.82.844 1.788 1.515 2.832 2.036a3 3 0 0 0 2.955 3.528 2.966 2.966 0 0 0 2.931-2.385h2.509c.323 1.689 2.086 2.856 3.974 2.21 1.64-.546 2.36-2.409 1.763-3.924a12.84 12.84 0 0 0 1.838-1.465 10.73 10.73 0 0 0 3.18-7.65c0-2.882-1.118-5.589-3.155-7.625A10.899 10.899 0 0 0 13.218 0zm0 1.217c2.558 0 4.967.994 6.78 2.807a9.525 9.525 0 0 1 2.807 6.78A9.526 9.526 0 0 1 20 17.585a9.647 9.647 0 0 1-6.78 2.807h-2.46a3.008 3.008 0 0 0-2.93-2.41 3.03 3.03 0 0 0-2.534 1.367v.024a8.945 8.945 0 0 1-2.41-1.788c-.844-.844-1.316-1.614-1.515-2.11a2.858 2.858 0 0 0 1.441-.846 2.959 2.959 0 0 0 .795-2.036v-1.789c0-2.11.696-4.197 2.012-5.861 1.863-2.385 4.62-3.726 7.6-3.726zm-2.41 5.986a1.192 1.192 0 0 0-1.191 1.192 1.192 1.192 0 0 0 1.192 1.193A1.192 1.192 0 0 0 12 8.395a1.192 1.192 0 0 0-1.192-1.192zm7.204 0a1.192 1.192 0 0 0-1.192 1.192 1.192 1.192 0 0 0 1.192 1.193 1.192 1.192 0 0 0 1.192-1.193 1.192 1.192 0 0 0-1.192-1.192zm-7.377 4.769a.596.596 0 0 0-.546.845 4.813 4.813 0 0 0 4.346 2.757 4.77 4.77 0 0 0 4.347-2.757.596.596 0 0 0-.547-.845h-.025a.561.561 0 0 0-.521.348 3.59 3.59 0 0 1-3.254 2.061 3.591 3.591 0 0 1-3.254-2.061.64.64 0 0 0-.546-.348z" />
         </svg>
       </span>
       <span class="brand-text"><strong>mentor café</strong><em>2026 · łódź</em></span>
@@ -61,16 +58,15 @@
         <article class="card people-card" aria-label="Mentorzy spotkania">
           <span class="eyebrow">Mentorzy</span>
           <h2>Kto prowadzi spotkanie</h2>
-          <p class="muted small" id="mentorSummary">Poziomy WME pobieramy z profili Waze.</p>
+          <p class="muted small" id="mentorSummary">miodeq i Wcrhu prowadzą spotkanie.</p>
           <div class="people-list" id="mentorList"></div>
           <p class="level-status" id="levelStatus"></p>
         </article>
 
         <article class="mentor-card">
-          <span class="mentor-pill">Mentor Café</span>
-          <h2>Łódź<br /><span>2026</span></h2>
-          <p>Edycja mapy, mentoring i wspólne sprzątanie permalinków.</p>
-          <div class="mentor-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <h2 class="mentor-word">Mentor<span>Cafe</span></h2>
+          <p class="mentor-sub">2026 · Łódź — edycja mapy, mentoring i wspólne sprzątanie permalinków.</p>
+          <img class="mentor-logo" src="assets/waze-logo.svg" alt="Waze" width="256" height="74" />
         </article>
       </aside>
     </section>
@@ -140,21 +136,18 @@
 
   <footer class="site-footer">
     <p>Mentor Café 2026 · Łódź — strona społeczności Waze. Statyczna: HTML + CSS + JS, GitHub Pages.</p>
-    <p class="muted">Tabela odświeża się co minutę z pliku <code>data.json</code> leżącego obok <code>index.html</code>. Admin zmienia dane i pobiera nowy <code>data.json</code>, który wgrywa do repozytorium.</p>
+    <p class="muted">Tabela odświeża się co minutę z pliku <code>data.json</code> leżącego obok <code>index.html</code>. Admin zmienia dane na stronie — każda zmiana od razu leci do <code>data.json</code> w repozytorium przez GitHub API.</p>
   </footer>
 
   <div class="admin-bar" id="adminBar" hidden>
     <div class="admin-bar-inner">
       <span class="admin-pill"><i></i>Tryb admina</span>
       <button class="btn btn-ghost btn-sm" id="addTaskBtn" type="button">+ Zadanie</button>
-      <span class="admin-sep" aria-hidden="true"></span>
-      <button class="btn btn-ghost btn-sm" id="exportBtn" type="button">Pobierz data.json</button>
-      <button class="btn btn-ghost btn-sm" id="importBtn" type="button">Wgraj data.json</button>
-      <span class="admin-sep" aria-hidden="true"></span>
-      <button class="btn btn-primary btn-sm" id="saveBtn" type="button">Zapisz zmiany</button>
-      <button class="btn btn-ghost btn-sm" id="resetBtn" type="button">Wyczyść dane</button>
+      <span class="sync" id="syncState" data-state="idle">Gotowe do zapisu</span>
       <span class="admin-spacer"></span>
-      <span class="admin-note">Przypisujesz edytora w tabeli, poziom zmieniasz w kartach osób → zapisz → pobierz JSON.</span>
+      <span class="admin-note">Przypisanie, nowe zadanie, usunięcie i zaliczenie zapisują się od razu na GitHub — bez pobierania i wgrywania JSON-a.</span>
+      <button class="btn btn-ghost btn-sm" id="tokenBtn" type="button">Token GitHub</button>
+      <button class="btn btn-ghost btn-sm" id="resetBtn" type="button">Wyczyść dane</button>
       <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Wyloguj</button>
     </div>
   </div>
@@ -166,7 +159,7 @@
         <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="9.5" rx="2.4" /><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" /></svg>
       </div>
       <h2>Panel admina</h2>
-      <p class="muted">Podaj hasło, aby przypisywać edytorów, edytować zadania i wgrywać plik JSON.</p>
+      <p class="muted">Podaj hasło, aby przypisywać edytorów, edytować zadania i zaliczać. Zmiany od razu zapisują się w repozytorium.</p>
       <label class="field">
         <span>Hasło</span>
         <input id="loginPassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" required />
@@ -179,7 +172,30 @@
     </form>
   </div>
 
-  <input type="file" id="importFile" accept=".json,application/json" hidden />
+  <div class="modal" id="tokenModal" hidden>
+    <div class="modal-backdrop" data-close-token></div>
+    <form class="modal-card" id="tokenForm" novalidate>
+      <div class="modal-icon" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4" /><path d="M12 12h9M17 12v3M20 12v2.5" /></svg>
+      </div>
+      <h2>Token GitHub</h2>
+      <p class="muted">Fine-grained token z uprawnieniem <strong>Contents: Read and write</strong>, tylko dla repo <code>miodeq-ofc/waze-addons</code>. Token zostaje w tej przeglądarce i leci wyłącznie na api.github.com.</p>
+      <label class="field">
+        <span>Token</span>
+        <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" />
+      </label>
+      <label class="check-line">
+        <input id="tokenRemember" type="checkbox" />
+        <span>Zapamiętaj na tym urządzeniu</span>
+      </label>
+      <p class="form-error" id="tokenError" hidden></p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close-token>Pomiń</button>
+        <button class="btn btn-primary" type="submit">Zapisz token</button>
+      </div>
+    </form>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
   <script src="assets/app.js" defer></script>

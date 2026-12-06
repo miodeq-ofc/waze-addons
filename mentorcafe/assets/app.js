@@ -1,20 +1,31 @@
 /* =========================================================
    Mentor Café 2026 · Łódź — logika strony
    Czysty HTML/CSS/JS: brak backendu, brak PHP.
-   Stała lista: 2 mentorów + 3 edytorów (LEVEL 1–3).
-   Tabela: data.json obok index.html + odświeżanie co 60 s.
+   Stała lista: 2 mentorów + 3 edytorów, poziomy wpisane na stałe.
+   Tabela: każda zmiana admina od razu commituje data.json przez GitHub API.
    ========================================================= */
 (() => {
   "use strict";
 
-  const STORE_KEY = "mentor-cafe-2026:data:v4";
-  const LEVELS_CHECKED_KEY = "mentor-cafe-2026:levels-checked";
+  const STORE_KEY = "mentor-cafe-2026:data:v5";
+  const ADMIN_KEY = "mentor-cafe-2026:admin";
+  const TOKEN_KEY = "mentor-cafe-2026:gh-token";
   const DATA_FILE = "data.json";
   const ADMIN_PASSWORD = "1912";
   const REFRESH_MS = 60000;
+  const PUSH_DELAY_MS = 1200;
   const WAZE_PROFILE = "https://www.waze.com/pl/user/editor/";
 
-  /* Oficjalne ikony poziomów WME — te same pliki, których używa profil Waze */
+  /* Repozytorium, w którym leży strona i data.json */
+  const GITHUB = {
+    owner: "miodeq-ofc",
+    repo: "waze-addons",
+    branch: "main",
+    path: "mentorcafe/data.json",
+    api: "https://api.github.com/repos/miodeq-ofc/waze-addons/contents/mentorcafe/data.json"
+  };
+
+  /* Oficjalne ikony poziomów WME — pobrane raz, leżą lokalnie */
   const LEVELS = [
     { n: 1, label: "Level One", file: "assets/levels/L1.svg" },
     { n: 2, label: "Level Two", file: "assets/levels/L2.svg" },
@@ -26,13 +37,29 @@
 
   const UNKNOWN_LEVEL_ICON = "assets/levels/unknown.svg";
 
-  /* Skład spotkania — na stałe, bez zapisów i bez wpisywania edytorów */
+  /* Skład spotkania na stałe — bez zapisów, bez dodawania osób */
   const ROSTER = [
-    { nick: "miodeq", role: "mentor" },
-    { nick: "Wcrhu", role: "mentor" },
-    { nick: "rosmana06", role: "editor" },
-    { nick: "squnxik", role: "editor" },
-    { nick: "tlewandster", role: "editor" }
+    { nick: "miodeq", role: "mentor", level: 4 },
+    { nick: "Wcrhu", role: "mentor", level: 6 },
+    { nick: "rosmana06", role: "editor", level: 2 },
+    { nick: "squnxik", role: "editor", level: 3 },
+    { nick: "tlewandster", role: "editor", level: 2 }
+  ];
+
+  /* Zadania z Łodzi — 1:1 z listy przekazanej przez admina */
+  const TASKS = [
+    { link: "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558", task: "Split, poprawa segmentów" },
+    { link: "https://waze.com/pl/editor?env=row&lat=51.39178&lon=21.14836&zoomLevel=20&nodes=112063976", task: "Split północ aż do kolejnego skrzyżowania" },
+    { link: "https://waze.com/pl/editor?env=row&lat=51.41986&lon=21.16351&zoomLevel=20&segments=103599963", task: "Zawracanie do poprawy" },
+    { link: "https://www.waze.com/pl/editor/?env=row&lat=51.38764&lon=21.14906&zoomLevel=19&nodes=125004222&tab=feature_editor", task: "Ścieżki się rozjeżdżają" },
+    { link: "https://waze.com/pl/editor?env=row&lat=51.37923&lon=21.12866&zoomLevel=20&nodes=112116318", task: "Skrzyżowanie typu H, do przeciągnięcia płn-płd" },
+    { link: "https://waze.com/pl/editor?env=row&lat=51.37310&lon=21.12645&zoomLevel=19&nodes=125112717", task: "Split, skrzyżowanie typu T" },
+    { link: "https://waze.com/pl/editor?env=row&lat=51.37504&lon=21.15632&zoomLevel=19&nodes=178779638", task: "Split, skrzyżowanie typu T" },
+    { link: "https://waze.com/pl/editor?env=row&lat=51.36825&lon=21.15679&zoomLevel=19&nodes=226628241", task: "Split, skrzyżowanie typu T" },
+    { link: "https://waze.com/pl/editor?env=row&lat=51.40303&lon=21.11707&zoomLevel=20&nodes=156659671", task: "Skrzyżowanie typu H, bypass" },
+    { link: "https://waze.com/pl/editor?env=row&lat=51.40566&lon=21.15111&zoomLevel=20&nodes=233443901", task: "Co w tym skrzyżowaniu jest źle, chodzi o 15m" },
+    { link: "https://waze.com/pl/editor?env=row&lat=51.40571&lon=21.12036&zoomLevel=20&nodes=97098915", task: "Brakuje segmentu, przerobić na H" },
+    { link: "https://waze.com/pl/editor?env=row&lat=51.42583&lon=21.15849&zoomLevel=20&nodes=254909381", task: "Łatwy split" }
   ];
 
   const $ = (selector, root = document) => root.querySelector(selector);
@@ -48,8 +75,7 @@
 
   const uid = (prefix) => prefix + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
-  const wazeLink = (lon, lat, segment) =>
-    "https://www.waze.com/pl/editor?env=row&lon=" + lon + "&lat=" + lat + "&zoom=5&segments=" + segment;
+  const clone = (value) => JSON.parse(JSON.stringify(value));
 
   const personByNick = (nick) =>
     ROSTER.find((person) => person.nick.toLowerCase() === String(nick || "").toLowerCase()) || null;
@@ -64,37 +90,44 @@
     return level >= 1 && level <= 6 ? level : null;
   };
 
-  /* ---------------- dane ---------------- */
-
-  const DEFAULT_DATA = {
-    version: 4,
-    updatedAt: "",
-    levels: {},
-    tasks: [
-      { id: "t01", link: wazeLink("19.457512", "51.759282", "395128372"), task: "Split, poprawa segmentów", assignee: "", done: false, doneBy: "", doneAt: "" },
-      { id: "t02", link: wazeLink("19.461004", "51.761977", "395128399"), task: "Zawracanie do poprawy", assignee: "", done: false, doneBy: "", doneAt: "" },
-      { id: "t03", link: wazeLink("19.450288", "51.756664", "395128412"), task: "Skrzyżowanie typu H — przeciągnięcie pn–pd", assignee: "", done: false, doneBy: "", doneAt: "" },
-      { id: "t04", link: wazeLink("19.468855", "51.754101", "395128455"), task: "Brakuje segmentu, przerobić na H", assignee: "", done: false, doneBy: "", doneAt: "" },
-      { id: "t05", link: wazeLink("19.443920", "51.763830", "395128501"), task: "Ścieżki się rozjeżdżają", assignee: "", done: false, doneBy: "", doneAt: "" },
-      { id: "t06", link: wazeLink("19.472611", "51.758240", "395128544"), task: "Poprawa geometrii po nowym rondzie", assignee: "", done: false, doneBy: "", doneAt: "" }
-    ]
+  const defaultLevels = () => {
+    const levels = {};
+    ROSTER.forEach((person) => { levels[person.nick] = person.level; });
+    return levels;
   };
 
-  const clone = (value) => JSON.parse(JSON.stringify(value));
+  const defaultTasks = () =>
+    TASKS.map((task, index) => ({
+      id: "t" + String(index + 1).padStart(2, "0"),
+      link: task.link,
+      task: task.task,
+      assignee: "",
+      done: false,
+      doneBy: "",
+      doneAt: ""
+    }));
+
+  const DEFAULT_DATA = {
+    version: 5,
+    updatedAt: "",
+    levels: defaultLevels(),
+    tasks: defaultTasks()
+  };
 
   let data = clone(DEFAULT_DATA);
-  let admin = sessionStorage.getItem("mentor-cafe-2026:admin") === "1";
-  let dirty = false;
+  let admin = sessionStorage.getItem(ADMIN_KEY) === "1";
   let query = "";
 
-  /* ---------------- zapis / odczyt ---------------- */
+  /* ---------------- dane ---------------- */
 
   function normalize(raw) {
     const source = raw && typeof raw === "object" ? raw : {};
     const levels = {};
 
     ROSTER.forEach((person) => {
-      const value = source.levels && source.levels[person.nick];
+      const value = source.levels && Object.prototype.hasOwnProperty.call(source.levels, person.nick)
+        ? source.levels[person.nick]
+        : person.level;
       levels[person.nick] = validLevel(value);
     });
 
@@ -111,10 +144,10 @@
       }));
 
     return {
-      version: 4,
+      version: 5,
       updatedAt: typeof source.updatedAt === "string" ? source.updatedAt : "",
       levels: levels,
-      tasks: Array.isArray(source.tasks) ? tasks : clone(DEFAULT_DATA.tasks)
+      tasks: Array.isArray(source.tasks) ? tasks : defaultTasks()
     };
   }
 
@@ -124,25 +157,6 @@
     } catch (error) {
       toast("Nie udało się zapisać w przeglądarce");
     }
-  }
-
-  function persist() {
-    data.updatedAt = new Date().toISOString();
-    saveLocal();
-    dirty = false;
-    syncSaveButton();
-  }
-
-  function markDirty() {
-    dirty = true;
-    syncSaveButton();
-  }
-
-  function syncSaveButton() {
-    const button = $("#saveBtn");
-    if (!button) return;
-    button.disabled = !dirty;
-    button.classList.toggle("is-dirty", dirty);
   }
 
   function readStore() {
@@ -163,6 +177,138 @@
     } catch (error) {
       return null;
     }
+  }
+
+  /* ---------------- token + GitHub ---------------- */
+
+  function getToken() {
+    return sessionStorage.getItem(TOKEN_KEY) || localStorage.getItem(TOKEN_KEY) || "";
+  }
+
+  function storeToken(value, remember) {
+    sessionStorage.removeItem(TOKEN_KEY);
+    localStorage.removeItem(TOKEN_KEY);
+    if (!value) return;
+    (remember ? localStorage : sessionStorage).setItem(TOKEN_KEY, value);
+  }
+
+  function ghHeaders(token) {
+    return {
+      Accept: "application/vnd.github+json",
+      Authorization: "Bearer " + token,
+      "X-GitHub-Api-Version": "2022-11-28",
+      "Content-Type": "application/json"
+    };
+  }
+
+  function toBase64(text) {
+    const bytes = new TextEncoder().encode(text);
+    let binary = "";
+    bytes.forEach((byte) => { binary += String.fromCharCode(byte); });
+    return btoa(binary);
+  }
+
+  async function ghGetFile(token) {
+    const response = await fetch(GITHUB.api + "?ref=" + GITHUB.branch + "&t=" + Date.now(), {
+      headers: ghHeaders(token),
+      cache: "no-store"
+    });
+
+    if (response.status === 404) return null;
+    if (response.status === 401) throw new Error("token odrzucony (401)");
+    if (!response.ok) throw new Error("GitHub " + response.status);
+
+    const json = await response.json();
+    return { sha: json.sha };
+  }
+
+  async function ghWrite(labels, token) {
+    const message = "Mentor Café: " + labels.join(", ");
+    const content = toBase64(JSON.stringify(data, null, 2) + "\n");
+
+    for (let attempt = 0; attempt < 2; attempt++) {
+      const head = await ghGetFile(token);
+      const body = { message: message, content: content, branch: GITHUB.branch };
+      if (head && head.sha) body.sha = head.sha;
+
+      const response = await fetch(GITHUB.api, {
+        method: "PUT",
+        headers: ghHeaders(token),
+        body: JSON.stringify(body)
+      });
+
+      if (response.ok) return;
+
+      if (response.status === 409 || response.status === 422) continue;
+
+      const info = await response.json().catch(() => null);
+      if (response.status === 401 || response.status === 403) {
+        throw new Error("token bez uprawnień do zapisu (Contents: Read and write)");
+      }
+      throw new Error((info && info.message) || "HTTP " + response.status);
+    }
+
+    throw new Error("konflikt wersji pliku — spróbuj jeszcze raz");
+  }
+
+  const pendingLabels = new Set();
+  let pushTimer = null;
+  let pushBusy = false;
+
+  function timeNow() {
+    return new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function setSync(state, text) {
+    const element = $("#syncState");
+    if (!element) return;
+    element.dataset.state = state;
+    element.textContent = text;
+  }
+
+  function queuePush(label) {
+    if (!admin) return;
+
+    if (label) pendingLabels.add(label);
+
+    if (!getToken()) {
+      setSync("warn", "Brak tokenu — zmiany tylko w tej przeglądarce");
+      return;
+    }
+
+    setSync("busy", "Zapisuję na GitHub…");
+    clearTimeout(pushTimer);
+    pushTimer = setTimeout(flushPush, PUSH_DELAY_MS);
+  }
+
+  async function flushPush() {
+    if (pushBusy || pendingLabels.size === 0) return;
+
+    const token = getToken();
+    if (!token) return;
+
+    const labels = Array.from(pendingLabels);
+    pendingLabels.clear();
+    pushBusy = true;
+
+    try {
+      await ghWrite(labels, token);
+      setSync("ok", "Na GitHubie · " + timeNow());
+      toast("Zapisane na GitHubie — wszyscy zobaczą zmianę w ciągu minuty");
+    } catch (error) {
+      labels.forEach((label) => pendingLabels.add(label));
+      setSync("error", "Błąd zapisu: " + error.message);
+      toast("GitHub nie przyjął zapisu: " + error.message);
+    } finally {
+      pushBusy = false;
+    }
+  }
+
+  /* Zapis lokalny + natychmiastowa wysyłka na GitHub */
+  function commit(label) {
+    data.updatedAt = new Date().toISOString();
+    saveLocal();
+    queuePush(label);
   }
 
   /* ---------------- pomocnicze ---------------- */
@@ -193,7 +339,7 @@
     toastTimer = setTimeout(() => {
       element.classList.remove("show");
       toastTimer = setTimeout(() => { element.hidden = true; }, 240);
-    }, 2800);
+    }, 3000);
   }
 
   /* ---------------- render: karta wydarzenia ---------------- */
@@ -239,7 +385,7 @@
             (item) => '<option value="' + item.n + '"' + (item.n === level ? " selected" : "") + ">" + item.label + "</option>"
           ).join("") +
         "</select>"
-      : "<span>" + (level ? esc(levelLabel(level)) : "poziom do pobrania") + " · " + done + "/" + own.length + " zadań</span>";
+      : "<span>" + esc(levelLabel(level)) + " · " + done + "/" + own.length + " zadań</span>";
 
     return (
       '<div class="person' + (person.role === "mentor" ? " is-mentor" : "") + '">' +
@@ -263,13 +409,13 @@
     const done = data.tasks.filter((task) => task.done).length;
     $("#editorSummary").textContent =
       editors.length + " edytorów · " + assigned + " z " + data.tasks.length + " zadań przypisanych · " + done + " zaliczonych.";
-  }
 
-  function setLevelStatus(state, text) {
-    const element = $("#levelStatus");
-    if (!element) return;
-    element.dataset.state = state;
-    element.textContent = text;
+    const levelStatus = $("#levelStatus");
+    if (levelStatus) {
+      levelStatus.dataset.state = "ok";
+      levelStatus.textContent = "Poziomy WME są wpisane na stałe: " +
+        ROSTER.map((person) => person.nick + " L" + (levelOf(person.nick) || "?")).join(" · ") + ".";
+    }
   }
 
   /* ---------------- render: tabela ---------------- */
@@ -284,26 +430,13 @@
   }
 
   function doneCell(task) {
-    const allowed = admin || Boolean(task.assignee);
-
     if (task.done) {
       const meta = task.doneBy
         ? '<span class="done-meta">' + esc(task.doneBy) + " · " + esc(formatWhen(task.doneAt)) + "</span>"
         : "";
-
-      if (allowed) {
-        return (
-          '<button class="mark-btn is-done" type="button" data-act="mark" data-id="' + esc(task.id) + '" title="Cofnij zaliczenie">✓ Zaliczone</button>' + meta
-        );
-      }
       return '<span class="done-pill">✓ Zaliczone</span>' + meta;
     }
-
-    if (allowed) {
-      return '<button class="mark-btn" type="button" data-act="mark" data-id="' + esc(task.id) + '" title="Oznacz jako zaliczone">Zalicz ✓</button>';
-    }
-
-    return '<span class="muted small">nieprzypisane</span>';
+    return '<span class="muted small">—</span>';
   }
 
   function viewRow(task) {
@@ -386,8 +519,8 @@
       : "Brak zadań — admin dodaje je przyciskiem „+ Zadanie”.";
 
     $("#tasksHint").textContent = admin
-      ? "Tryb admina: przypisz edytora, zmień treść lub usuń zadanie, potem „Zapisz zmiany” i pobierz data.json."
-      : "Kliknij „Zalicz”, gdy zadanie jest zrobione — zapisze się nick przypisanego edytora i godzina.";
+      ? "Tryb admina: przypisz edytora, zmień treść, dodaj lub usuń zadanie, zaznacz „zaliczone” — każda zmiana od razu trafia na GitHub."
+      : "Tabela jest tylko do odczytu. Zaliczenia i przypisania robi admin — zmiany od razu trafiają na GitHub i widać je u wszystkich w ciągu minuty.";
   }
 
   /* ---------------- render zbiorczy ---------------- */
@@ -398,7 +531,6 @@
     renderLevelsLegend();
     renderPeople();
     renderTable();
-    syncSaveButton();
   }
 
   /* ---------------- tryb admina ---------------- */
@@ -412,16 +544,19 @@
 
   function setAdmin(next) {
     admin = Boolean(next);
-    if (admin) sessionStorage.setItem("mentor-cafe-2026:admin", "1");
-    else sessionStorage.removeItem("mentor-cafe-2026:admin");
+    if (admin) sessionStorage.setItem(ADMIN_KEY, "1");
+    else sessionStorage.removeItem(ADMIN_KEY);
     applyAdminChrome();
     renderAll();
+    if (admin) {
+      if (getToken()) setSync("idle", "Gotowe do zapisu");
+      else setSync("warn", "Brak tokenu — zmiany tylko w tej przeglądarce");
+    }
   }
 
   function logout() {
-    if (dirty && !window.confirm("Masz niezapisane zmiany. Wylogować i je odrzucić?")) return;
+    sessionStorage.removeItem(TOKEN_KEY);
     data = readStore() || data;
-    dirty = false;
     setAdmin(false);
     toast("Wylogowano — tryb tylko do odczytu");
   }
@@ -435,79 +570,16 @@
 
   const closeLogin = () => { $("#loginModal").hidden = true; };
 
-  /* ---------------- poziomy z Waze (best effort) ---------------- */
-
-  const PROXY_BUILDERS = [
-    (url) => "https://api.allorigins.win/raw?url=" + encodeURIComponent(url),
-    (url) => "https://api.codetabs.com/v1/proxy?quest=" + encodeURIComponent(url),
-    (url) => "https://corsproxy.io/?url=" + encodeURIComponent(url)
-  ];
-
-  async function fetchProfileHtml(buildUrl, url) {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 6000);
-    try {
-      const response = await fetch(buildUrl(url), { signal: controller.signal, credentials: "omit", cache: "no-store" });
-      if (!response.ok) return "";
-      return await response.text();
-    } catch (error) {
-      return "";
-    } finally {
-      clearTimeout(timer);
-    }
+  function openToken() {
+    const input = $("#tokenInput");
+    input.value = getToken();
+    $("#tokenRemember").checked = Boolean(localStorage.getItem(TOKEN_KEY));
+    $("#tokenError").hidden = true;
+    $("#tokenModal").hidden = false;
+    setTimeout(() => input.focus(), 60);
   }
 
-  async function detectLevel(nick) {
-    const url = WAZE_PROFILE + encodeURIComponent(nick);
-    const pages = await Promise.all(PROXY_BUILDERS.map((build) => fetchProfileHtml(build, url)));
-
-    for (const html of pages) {
-      if (!html || html.length < 200) continue;
-      if (html.toLowerCase().indexOf(nick.toLowerCase()) === -1) continue;
-      const match = html.match(/user-icon-level-([1-6])\b/);
-      if (match) return parseInt(match[1], 10);
-    }
-    return null;
-  }
-
-  async function syncLevels(force) {
-    const lastCheck = Number(localStorage.getItem(LEVELS_CHECKED_KEY) || 0);
-    const stale = Date.now() - lastCheck > 12 * 60 * 60 * 1000;
-    const missing = ROSTER.filter((person) => !levelOf(person.nick));
-    const targets = force || stale ? ROSTER : missing;
-
-    if (!targets.length) {
-      setLevelStatus("ok", "Poziomy są już w danych tabeli.");
-      return;
-    }
-
-    setLevelStatus("loading", "Pobieram poziomy z profili Waze…");
-
-    const found = await Promise.all(targets.map((person) => detectLevel(person.nick)));
-    const hits = [];
-
-    targets.forEach((person, index) => {
-      if (found[index]) {
-        data.levels[person.nick] = found[index];
-        hits.push(person.nick);
-      }
-    });
-
-    localStorage.setItem(LEVELS_CHECKED_KEY, String(Date.now()));
-
-    if (hits.length) {
-      saveLocal();
-      renderPeople();
-      renderTable();
-      setLevelStatus("ok", "Poziomy pobrane z Waze: " + hits.join(", ") + ".");
-      return;
-    }
-
-    setLevelStatus(
-      "fallback",
-      "Waze udostępnia profil tylko zalogowanym edytorom (gość dostaje 403), więc poziom ustawia admin w kartach osób."
-    );
-  }
+  const closeToken = () => { $("#tokenModal").hidden = true; };
 
   /* ---------------- zdarzenia: admin ---------------- */
 
@@ -526,7 +598,8 @@
       input.value = "";
       closeLogin();
       setAdmin(true);
-      toast("Zalogowano — przypisujesz edytorów i edytujesz zadania");
+      toast("Zalogowano — zmiany zapisują się od razu na GitHub");
+      if (!getToken()) openToken();
       return;
     }
 
@@ -538,80 +611,67 @@
     input.select();
   });
 
+  $("#tokenBtn").addEventListener("click", openToken);
+
+  $("#tokenForm").addEventListener("submit", async (event) => {
+    event.preventDefault();
+
+    const input = $("#tokenInput");
+    const error = $("#tokenError");
+    const token = input.value.trim();
+    error.hidden = true;
+
+    if (!token) {
+      storeToken("", false);
+      closeToken();
+      setSync("warn", "Brak tokenu — zmiany tylko w tej przeglądarce");
+      return;
+    }
+
+    try {
+      await ghGetFile(token);
+    } catch (failure) {
+      error.textContent = "GitHub odrzucił token: " + failure.message + ". Sprawdź, czy ma Contents: Read and write dla miodeq-ofc/waze-addons.";
+      error.hidden = false;
+      return;
+    }
+
+    storeToken(token, $("#tokenRemember").checked);
+    closeToken();
+    setSync("idle", "Gotowe do zapisu");
+    toast("Token zapisany — zmiany idą prosto na GitHub");
+  });
+
   document.addEventListener("click", (event) => {
     if (event.target.closest("[data-close]")) closeLogin();
+    if (event.target.closest("[data-close-token]")) closeToken();
   });
 
   document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && !$("#loginModal").hidden) closeLogin();
-  });
-
-  $("#saveBtn").addEventListener("click", () => {
-    persist();
-    renderAll();
-    toast("Zapisano zmiany — pobierz data.json, żeby wszyscy je zobaczyli");
+    if (event.key !== "Escape") return;
+    if (!$("#loginModal").hidden) closeLogin();
+    if (!$("#tokenModal").hidden) closeToken();
   });
 
   $("#resetBtn").addEventListener("click", () => {
-    if (!window.confirm("Wyczyścić tabelę do stanu startowego? Znikną przypisania, zaliczenia i poziomy.")) return;
+    if (!window.confirm("Przywrócić stan startowy: 12 zadań, zero przypisań i zaliczeń? Zmiana od razu pójdzie na GitHub.")) return;
     data = clone(DEFAULT_DATA);
-    localStorage.removeItem(LEVELS_CHECKED_KEY);
-    persist();
+    commit("reset danych");
     renderAll();
-    toast("Dane wyczyszczone");
+    toast("Przywrócono stan startowy");
   });
 
   $("#addTaskBtn").addEventListener("click", () => {
     const task = { id: uid("t"), link: "", task: "", assignee: "", done: false, doneBy: "", doneAt: "" };
     data.tasks.unshift(task);
-    markDirty();
-    renderTable();
-    renderHeroStats();
+    commit("dodano zadanie");
+    renderAll();
 
     const input = $('#tasksBody [data-act="task"][data-id="' + task.id + '"]');
     if (input) {
       input.focus();
       input.scrollIntoView({ block: "center", behavior: "smooth" });
     }
-  });
-
-  $("#exportBtn").addEventListener("click", () => {
-    persist();
-    renderAll();
-
-    const blob = new Blob([JSON.stringify(data, null, 2)], { type: "application/json" });
-    const url = URL.createObjectURL(blob);
-    const anchor = document.createElement("a");
-    anchor.href = url;
-    anchor.download = DATA_FILE;
-    document.body.appendChild(anchor);
-    anchor.click();
-    anchor.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 1500);
-    toast("Pobrano data.json — wgraj go do repozytorium obok index.html");
-  });
-
-  $("#importBtn").addEventListener("click", () => $("#importFile").click());
-
-  $("#importFile").addEventListener("change", (event) => {
-    const file = event.target.files && event.target.files[0];
-    if (!file) return;
-
-    const reader = new FileReader();
-    reader.onload = () => {
-      try {
-        const parsed = JSON.parse(String(reader.result));
-        if (!parsed || !Array.isArray(parsed.tasks)) throw new Error("zły format");
-        data = normalize(parsed);
-        persist();
-        renderAll();
-        toast("Wczytano data.json: " + data.tasks.length + " zadań");
-      } catch (error) {
-        toast("Nie udało się wczytać pliku JSON");
-      }
-    };
-    reader.readAsText(file);
-    event.target.value = "";
   });
 
   /* ---------------- zdarzenia: osoby ---------------- */
@@ -625,7 +685,7 @@
       if (!person) return;
 
       data.levels[person.nick] = validLevel(field.value);
-      markDirty();
+      commit("zmieniono poziom " + person.nick);
       renderAll();
     });
   }
@@ -644,10 +704,10 @@
 
     if (field.dataset.act === "link") {
       task.link = field.value.trim();
-      markDirty();
+      commit("edycja linku");
     } else if (field.dataset.act === "task") {
       task.task = field.value;
-      markDirty();
+      commit("edycja zadania");
     }
   });
 
@@ -660,43 +720,27 @@
 
     if (field.dataset.act === "assignee") {
       task.assignee = canonicalNick(field.value);
-      markDirty();
+      commit(task.assignee ? "przypisano " + task.assignee : "odpięto edytora");
       renderPeople();
       renderHeroStats();
     } else if (field.dataset.act === "toggle") {
       task.done = field.checked;
       task.doneBy = field.checked ? task.assignee || "admin" : "";
       task.doneAt = field.checked ? new Date().toISOString() : "";
-      markDirty();
-      renderTable();
-      renderHeroStats();
-      renderPeople();
+      commit(task.done ? "zaliczono zadanie" : "cofnięto zaliczenie");
+      renderAll();
     }
   });
 
   $("#tasksBody").addEventListener("click", (event) => {
-    const markButton = event.target.closest('[data-act="mark"]');
-    if (markButton) {
-      const task = data.tasks.find((item) => item.id === markButton.dataset.id);
-      if (!task || (!admin && !task.assignee)) return;
-
-      task.done = !task.done;
-      task.doneBy = task.done ? (admin ? "admin" : task.assignee) : "";
-      task.doneAt = task.done ? new Date().toISOString() : "";
-      persist();
-      renderAll();
-      toast(task.done ? "Zaliczone: " + task.task : "Cofnięto zaliczenie");
-      return;
-    }
-
     if (!admin) return;
     const deleteButton = event.target.closest('[data-act="del-task"]');
     if (!deleteButton) return;
 
     data.tasks = data.tasks.filter((task) => task.id !== deleteButton.dataset.id);
-    markDirty();
+    commit("usunięto zadanie");
     renderAll();
-    toast("Usunięto zadanie");
+    toast("Usunięto zadanie — zapisane na GitHubie");
   });
 
   /* ---------------- wyszukiwanie ---------------- */
@@ -706,16 +750,10 @@
     renderTable();
   });
 
-  window.addEventListener("beforeunload", (event) => {
-    if (!dirty) return;
-    event.preventDefault();
-    event.returnValue = "";
-  });
-
   /* ---------------- odświeżanie z data.json (co 60 s) ---------------- */
 
   async function pollRemote() {
-    if (dirty) return;
+    if (pushBusy || pendingLabels.size > 0) return;
 
     const remote = await readRepoData();
     if (!remote || !remote.updatedAt) return;
@@ -746,7 +784,10 @@
 
     applyAdminChrome();
     renderAll();
-    syncLevels(false);
+    if (admin) {
+      if (getToken()) setSync("idle", "Gotowe do zapisu");
+      else setSync("warn", "Brak tokenu — zmiany tylko w tej przeglądarce");
+    }
   }
 
   boot();
