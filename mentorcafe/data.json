@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T19:10:31.561Z",
+  "updatedAt": "2026-12-06T19:13:47.165Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -140,6 +140,15 @@
       "id": "tmxc7utvoxvn4",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37933&lon=21.15403&zoomLevel=20&bigJunctions=6704",
       "task": "Przerobienie JB na skrzyżowanie z kopertą",
+      "assignee": "",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxc7zc0tc2de",
+      "link": "",
+      "task": "",
       "assignee": "",
       "done": false,
       "doneBy": "",
