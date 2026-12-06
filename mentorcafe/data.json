@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T19:14:01.465Z",
+  "updatedAt": "2026-12-06T19:14:03.656Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -148,7 +148,7 @@
     {
       "id": "tmxc7zc0tc2de",
       "link": "https://waze.com/pl/editor?env=row&lat=51.38121&lon=21.17700&zoomLevel=20&segments=119007734",
-      "task": "Co w tym miejscu jest nie tak",
+      "task": "Co w tym miejscu jest nie tak, ",
       "assignee": "",
       "done": false,
       "doneBy": "",
