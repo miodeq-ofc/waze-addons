@@ -12,7 +12,7 @@
   const TOKEN_KEY = "mentor-cafe-2026:gh-token";
   const DATA_FILE = "data.json";
   const ADMIN_PASSWORD = "1912";
-  const REFRESH_MS = 60000;
+  const REFRESH_MS = 10000;
   const PUSH_DELAY_MS = 1200;
   const WAZE_PROFILE = "https://www.waze.com/pl/user/editor/";
 
