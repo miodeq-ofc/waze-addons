@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Mentor Café 2026 · Łódź — tabela zadań Waze</title>
+  <meta name="description" content="Mentor Café 2026 w Łodzi — kameralne spotkanie edytorów WME LEVEL 1–3. Wspólna tabela zadań: permalinki, edytorzy, poziomy i status zaliczenia." />
+  <meta name="theme-color" content="#060c15" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="assets/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%23060c15'/%3E%3Ccircle cx='32' cy='32' r='20' fill='%2300e39b'/%3E%3Ccircle cx='26' cy='29' r='3' fill='%2306100d'/%3E%3Ccircle cx='38' cy='29' r='3' fill='%2306100d'/%3E%3Cpath d='M24 37c2.4 4 5.2 6 8 6s5.6-2 8-6' fill='none' stroke='%2306100d' stroke-width='3.4' stroke-linecap='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+
+  <header class="topbar">
+    <a class="brand" href="#top" aria-label="Mentor Café 2026 — przejdź na górę">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 64 64">
+          <circle cx="32" cy="32" r="29" fill="#00e39b" />
+          <circle cx="23" cy="27" r="4.4" fill="#04140f" />
+          <circle cx="41" cy="27" r="4.4" fill="#04140f" />
+          <path d="M19 38c3.2 6.4 8 9.4 13 9.4S41.8 44.4 45 38" fill="none" stroke="#04140f" stroke-width="4.6" stroke-linecap="round" />
+        </svg>
+      </span>
+      <span class="brand-text"><strong>mentor café</strong><em>2026 · łódź</em></span>
+    </a>
+
+    <div class="topbar-right">
+      <span class="event-chip"><i></i>Wydarzenie Waze</span>
+      <button class="btn btn-ghost admin-toggle" id="adminBtn" type="button">
+        <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="4" y="10.5" width="16" height="9.5" rx="2.4" />
+          <path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" />
+        </svg>
+        <span id="adminBtnLabel">Admin</span>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-label="Wydarzenie">
+      <article class="card event-card">
+        <span class="eyebrow">Waze Community · Polska</span>
+        <h1>Mentor Café <span>2026</span></h1>
+        <p class="event-sub">Kameralne spotkanie edytorów WME z poziomów 1–3 w Łodzi. Mentorzy prowadzą edycję, każdy bierze permalink z tabeli, robi swoją część i odhacza „zaliczone”.</p>
+
+        <div class="event-tags">
+          <span class="tag tag-green">Łódź</span>
+          <span class="tag">#MentorCafe2026</span>
+          <span class="tag">Edytorzy LEVEL 1–3</span>
+          <span class="tag">3 edytorów · 2 mentorów</span>
+        </div>
+
+        <div class="hero-stats" id="heroStats"></div>
+        <div class="levels-legend" id="levelsLegend" aria-label="Poziomy WME"></div>
+      </article>
+
+      <aside class="hero-side">
+        <article class="card people-card" aria-label="Mentorzy spotkania">
+          <span class="eyebrow">Mentorzy</span>
+          <h2>Kto prowadzi spotkanie</h2>
+          <p class="muted small" id="mentorSummary">Poziomy WME pobieramy z profili Waze.</p>
+          <div class="people-list" id="mentorList"></div>
+          <p class="level-status" id="levelStatus"></p>
+        </article>
+
+        <article class="mentor-card">
+          <span class="mentor-pill">Mentor Café</span>
+          <h2>Łódź<br /><span>2026</span></h2>
+          <p>Edycja mapy, mentoring i wspólne sprzątanie permalinków.</p>
+          <div class="mentor-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+        </article>
+      </aside>
+    </section>
+
+    <section class="card people-card" aria-label="Edytorzy spotkania">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Ekipa</span>
+          <h2>Edytorzy LEVEL 1–3</h2>
+          <p class="muted small" id="editorSummary">Trzy osoby, jedna tabela zadań.</p>
+        </div>
+      </div>
+      <div class="people-list" id="editorList"></div>
+    </section>
+
+    <section class="card tasks-card" id="tasks" aria-label="Lista zadań">
+      <div class="section-head tasks-head">
+        <div>
+          <span class="eyebrow">Mapa zadań</span>
+          <h2>Zadania do wykonania</h2>
+          <p class="muted" id="tasksSummary">Ładowanie…</p>
+        </div>
+        <label class="search">
+          <svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4 4" /></svg>
+          <input id="searchInput" type="search" placeholder="Szukaj zadania, edytora, linku…" autocomplete="off" aria-label="Szukaj w tabeli zadań" />
+        </label>
+      </div>
+
+      <div class="progress-row">
+        <div class="progress" role="progressbar" aria-label="Postęp zadań" aria-valuemin="0" aria-valuemax="100">
+          <span id="progressBar"></span>
+        </div>
+        <strong class="progress-label" id="progressLabel">0%</strong>
+      </div>
+
+      <div class="table-wrap">
+        <table class="tasks-table">
+          <thead>
+            <tr>
+              <th class="col-link">
+                <span class="th-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.5 13.5a4.5 4.5 0 0 0 6.4 0l3-3a4.5 4.5 0 0 0-6.4-6.4l-1.2 1.2" /><path d="M13.5 10.5a4.5 4.5 0 0 0-6.4 0l-3 3a4.5 4.5 0 0 0 6.4 6.4l1.2-1.2" /></svg></span>
+                Link
+              </th>
+              <th class="col-editor">
+                <span class="th-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.6" /><path d="M5 20c.8-3.6 3.6-5.6 7-5.6s6.2 2 7 5.6" /></svg></span>
+                Edytor
+              </th>
+              <th class="col-task">
+                <span class="th-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="4.5" width="14" height="16" rx="2.4" /><path d="M9 4.5V3.4h6v1.1M9 11h6M9 15h4" /></svg></span>
+                Zadanie do wykonania
+              </th>
+              <th class="col-done">
+                <span class="th-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="3.4" /><path d="m8 12.4 2.8 2.8L16.4 9" /></svg></span>
+                Zadanie zaliczone
+              </th>
+              <th class="col-actions admin-only">Akcje</th>
+            </tr>
+          </thead>
+          <tbody id="tasksBody"></tbody>
+        </table>
+      </div>
+
+      <p class="empty" id="emptyState" hidden>Brak wyników — zmień frazę w wyszukiwaniu.</p>
+      <p class="tasks-hint" id="tasksHint"></p>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <p>Mentor Café 2026 · Łódź — strona społeczności Waze. Statyczna: HTML + CSS + JS, GitHub Pages.</p>
+    <p class="muted">Tabela odświeża się co minutę z pliku <code>data.json</code> leżącego obok <code>index.html</code>. Admin zmienia dane i pobiera nowy <code>data.json</code>, który wgrywa do repozytorium.</p>
+  </footer>
+
+  <div class="admin-bar" id="adminBar" hidden>
+    <div class="admin-bar-inner">
+      <span class="admin-pill"><i></i>Tryb admina</span>
+      <button class="btn btn-ghost btn-sm" id="addTaskBtn" type="button">+ Zadanie</button>
+      <span class="admin-sep" aria-hidden="true"></span>
+      <button class="btn btn-ghost btn-sm" id="exportBtn" type="button">Pobierz data.json</button>
+      <button class="btn btn-ghost btn-sm" id="importBtn" type="button">Wgraj data.json</button>
+      <span class="admin-sep" aria-hidden="true"></span>
+      <button class="btn btn-primary btn-sm" id="saveBtn" type="button">Zapisz zmiany</button>
+      <button class="btn btn-ghost btn-sm" id="resetBtn" type="button">Wyczyść dane</button>
+      <span class="admin-spacer"></span>
+      <span class="admin-note">Przypisujesz edytora w tabeli, poziom zmieniasz w kartach osób → zapisz → pobierz JSON.</span>
+      <button class="btn btn-ghost btn-sm" id="logoutBtn" type="button">Wyloguj</button>
+    </div>
+  </div>
+
+  <div class="modal" id="loginModal" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <form class="modal-card" id="loginForm" novalidate>
+      <div class="modal-icon" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="9.5" rx="2.4" /><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" /></svg>
+      </div>
+      <h2>Panel admina</h2>
+      <p class="muted">Podaj hasło, aby przypisywać edytorów, edytować zadania i wgrywać plik JSON.</p>
+      <label class="field">
+        <span>Hasło</span>
+        <input id="loginPassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" required />
+      </label>
+      <p class="form-error" id="loginError" hidden>Nieprawidłowe hasło. Spróbuj ponownie.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close>Anuluj</button>
+        <button class="btn btn-primary" type="submit">Zaloguj</button>
+      </div>
+    </form>
+  </div>
+
+  <input type="file" id="importFile" accept=".json,application/json" hidden />
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="assets/app.js" defer></script>
+</body>
+</html>
