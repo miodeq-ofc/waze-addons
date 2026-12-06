@@ -25,7 +25,6 @@
     </a>
 
     <div class="topbar-right">
-      <span class="event-chip"><i></i>Wydarzenie Waze</span>
       <button class="btn btn-ghost admin-toggle" id="adminBtn" type="button">
         <svg class="ico" viewBox="0 0 24 24" aria-hidden="true">
           <rect x="4" y="10.5" width="16" height="9.5" rx="2.4" />
@@ -86,7 +85,7 @@
       <div class="section-head tasks-head">
         <div>
           <span class="eyebrow">Mapa zadań</span>
-          <h2>Zadania do wykonania</h2>
+          <h2 id="tasksTitle">Zadania</h2>
           <p class="muted" id="tasksSummary">Ładowanie…</p>
         </div>
         <label class="search">
@@ -130,13 +129,12 @@
       </div>
 
       <p class="empty" id="emptyState" hidden>Brak wyników — zmień frazę w wyszukiwaniu.</p>
-      <p class="tasks-hint" id="tasksHint"></p>
+      <p class="tasks-hint">Mentor Café to kameralne spotkanie edytorów WME z Łodzi i okolic. Mentorzy pokazują na żywo, jak dzielić segmenty, prostować skrzyżowania typu H i T oraz poprawiać zawracanie. Każdy bierze permalink z tabeli, poprawia mapę, a mentor sprawdza efekt i zalicza zadanie.</p>
     </section>
   </main>
 
   <footer class="site-footer">
-    <p>Mentor Café 2026 · Łódź — strona społeczności Waze. Statyczna: HTML + CSS + JS, GitHub Pages.</p>
-    <p class="muted">Tabela odświeża się co minutę z pliku <code>data.json</code> leżącego obok <code>index.html</code>. Admin zmienia dane na stronie — każda zmiana od razu leci do <code>data.json</code> w repozytorium przez GitHub API.</p>
+    <p>Mentor Café 2026 · Łódź — spotkanie w celu wspólnego doskonalenia edycji map Waze.</p>
   </footer>
 
   <div class="admin-bar" id="adminBar" hidden>
@@ -159,15 +157,16 @@
         <svg class="ico" viewBox="0 0 24 24"><rect x="4" y="10.5" width="16" height="9.5" rx="2.4" /><path d="M8 10.5V7.6a4 4 0 0 1 8 0v2.9" /></svg>
       </div>
       <h2>Panel admina</h2>
-      <p class="muted">Podaj hasło, aby przypisywać edytorów, edytować zadania i zaliczać. Zmiany od razu zapisują się w repozytorium.</p>
-      <label class="field">
-        <span>Hasło</span>
-        <input id="loginPassword" type="password" inputmode="numeric" autocomplete="current-password" placeholder="••••" required />
-      </label>
-      <p class="form-error" id="loginError" hidden>Nieprawidłowe hasło. Spróbuj ponownie.</p>
+      <p class="muted">Cztery cyfry — sprawdzam od razu po ostatniej, bez klikania „Zaloguj”.</p>
+      <div class="otp" id="otpInputs" data-state="idle" role="group" aria-label="Kod admina">
+        <input class="otp-cell" type="password" inputmode="numeric" maxlength="1" autocomplete="one-time-code" aria-label="Cyfra 1" />
+        <input class="otp-cell" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Cyfra 2" />
+        <input class="otp-cell" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Cyfra 3" />
+        <input class="otp-cell" type="password" inputmode="numeric" maxlength="1" autocomplete="off" aria-label="Cyfra 4" />
+      </div>
+      <p class="form-error" id="loginError" hidden>Nieprawidłowy kod. Spróbuj ponownie.</p>
       <div class="modal-actions">
         <button class="btn btn-ghost" type="button" data-close>Anuluj</button>
-        <button class="btn btn-primary" type="submit">Zaloguj</button>
       </div>
     </form>
   </div>
@@ -179,7 +178,7 @@
         <svg class="ico" viewBox="0 0 24 24"><circle cx="8" cy="12" r="4" /><path d="M12 12h9M17 12v3M20 12v2.5" /></svg>
       </div>
       <h2>Token GitHub</h2>
-      <p class="muted">Fine-grained token z uprawnieniem <strong>Contents: Read and write</strong>, tylko dla repo <code>miodeq-ofc/waze-addons</code>. Token zostaje w tej przeglądarce i leci wyłącznie na api.github.com.</p>
+      <p class="muted">Fine-grained token z uprawnieniem <strong>Contents: Read and write</strong>, tylko dla repo <code>miodeq-ofc/waze-addons</code>. Wklejasz go raz na tej przeglądarce — zostaje w niej i leci wyłącznie na api.github.com.</p>
       <label class="field">
         <span>Token</span>
         <input id="tokenInput" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…" />
