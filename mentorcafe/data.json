@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T14:42:09.680Z",
+  "updatedAt": "2026-12-06T14:43:00.539Z",
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -77,9 +77,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.36825&lon=21.15679&zoomLevel=19&nodes=226628241",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T14:39:53.938Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t09",
