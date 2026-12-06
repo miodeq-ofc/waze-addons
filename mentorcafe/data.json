@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T14:36:02.010Z",
+  "updatedAt": "2026-12-06T14:37:28.665Z",
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -112,6 +112,15 @@
       "id": "t12",
       "link": "https://waze.com/pl/editor?env=row&lat=51.42583&lon=21.15849&zoomLevel=20&nodes=254909381",
       "task": "Łatwy split",
+      "assignee": "",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxby3zyxjgln",
+      "link": "",
+      "task": "",
       "assignee": "",
       "done": false,
       "doneBy": "",
