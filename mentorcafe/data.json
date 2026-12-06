@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T14:41:14.444Z",
+  "updatedAt": "2026-12-06T14:42:09.680Z",
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -14,9 +14,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558",
       "task": "Split, poprawa segmentów",
       "assignee": "",
-      "done": true,
-      "doneBy": "Miodeq",
-      "doneAt": "2026-12-06T14:36:02.010Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t02",
@@ -41,36 +41,36 @@
       "link": "https://www.waze.com/pl/editor/?env=row&lat=51.38764&lon=21.14906&zoomLevel=19&nodes=125004222&tab=feature_editor",
       "task": "Ścieżki się rozjeżdżają",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T14:40:32.377Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t05",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37923&lon=21.12866&zoomLevel=20&nodes=112116318",
       "task": "Skrzyżowanie typu H, do przeciągnięcia płn-płd",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T14:39:52.512Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t06",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37310&lon=21.12645&zoomLevel=19&nodes=125112717",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T14:39:52.883Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t07",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37504&lon=21.15632&zoomLevel=19&nodes=178779638",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-06T14:39:53.566Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t08",
