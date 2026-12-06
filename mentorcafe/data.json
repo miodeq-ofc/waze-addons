@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T14:22:38.093Z",
+  "updatedAt": "2026-12-06T14:22:40.380Z",
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -49,7 +49,7 @@
       "id": "t05",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37923&lon=21.12866&zoomLevel=20&nodes=112116318",
       "task": "Skrzyżowanie typu H, do przeciągnięcia płn-płd",
-      "assignee": "tlewandster",
+      "assignee": "",
       "done": true,
       "doneBy": "tlewandster",
       "doneAt": "2026-12-06T14:20:28.228Z"
