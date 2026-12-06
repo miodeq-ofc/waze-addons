@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T14:09:00.074Z",
+  "updatedAt": "2026-12-06T14:09:02.928Z",
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -14,15 +14,15 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558",
       "task": "Split, poprawa segmentów",
       "assignee": "Wcrhu",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-06T14:09:02.928Z"
     },
     {
       "id": "t02",
       "link": "https://waze.com/pl/editor?env=row&lat=51.39178&lon=21.14836&zoomLevel=20&nodes=112063976",
       "task": "Split północ aż do kolejnego skrzyżowania",
-      "assignee": "",
+      "assignee": "Miodeq",
       "done": false,
       "doneBy": "",
       "doneAt": ""
