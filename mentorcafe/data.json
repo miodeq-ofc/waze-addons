@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T19:04:55.919Z",
+  "updatedAt": "2026-12-06T19:05:00.585Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -121,7 +121,7 @@
     {
       "id": "tmxc7nwde5tbh",
       "link": "https://waze.com/pl/editor?env=row&lat=51.40022&lon=21.16283&zoomLevel=19&nodes=148583183",
-      "task": "",
+      "task": "Czy wymaga ",
       "assignee": "",
       "done": false,
       "doneBy": "",
