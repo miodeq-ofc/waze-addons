@@ -218,6 +218,9 @@ main {
   gap: 18px;
 }
 
+/* karty nie mogą rozpychać strony szerokością tabeli */
+main > * { min-width: 0; }
+
 .card {
   position: relative;
   background: var(--panel);
