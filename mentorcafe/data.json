@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T14:34:58.632Z",
+  "updatedAt": "2026-12-06T14:36:02.010Z",
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -14,9 +14,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558",
       "task": "Split, poprawa segmentów",
       "assignee": "Miodeq",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Miodeq",
+      "doneAt": "2026-12-06T14:36:02.010Z"
     },
     {
       "id": "t02",
