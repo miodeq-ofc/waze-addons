@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T14:23:10.283Z",
+  "updatedAt": "2026-12-06T14:25:04.473Z",
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -14,9 +14,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558",
       "task": "Split, poprawa segmentów",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-06T14:16:09.891Z"
     },
     {
       "id": "t02",
@@ -32,9 +32,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.41986&lon=21.16351&zoomLevel=20&segments=103599963",
       "task": "Zawracanie do poprawy",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "rosmana06",
+      "doneAt": "2026-12-06T14:21:24.264Z"
     },
     {
       "id": "t04",
@@ -50,18 +50,18 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.37923&lon=21.12866&zoomLevel=20&nodes=112116318",
       "task": "Skrzyżowanie typu H, do przeciągnięcia płn-płd",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "tlewandster",
+      "doneAt": "2026-12-06T14:20:28.228Z"
     },
     {
       "id": "t06",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37310&lon=21.12645&zoomLevel=19&nodes=125112717",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "admin",
+      "doneAt": "2026-12-06T14:20:26.632Z"
     },
     {
       "id": "t07",
