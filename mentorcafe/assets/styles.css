@@ -24,7 +24,38 @@
   --shadow: 0 30px 70px -40px rgba(0, 0, 0, 0.95);
   --font: "Montserrat", system-ui, -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
 }
+/* strona nigdy nie przewija się w poziomie (clip nie psuje sticky topbaru) */
+html, body { overflow-x: clip; }
 
+/* pasek przewijania CAŁEJ strony — cienki, zaokrąglony, w kolorach Waze */
+html {
+  scrollbar-width: thin;                                    /* Firefox */
+  scrollbar-color: rgba(0, 227, 155, 0.6) rgba(6, 14, 24, 0.75);
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar {
+  width: 10px;                     /* pionowy pasek — tu width, nie height */
+}
+
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track {
+  background: rgba(6, 14, 24, 0.75);
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: linear-gradient(180deg, var(--green), var(--cyan));
+  background-clip: padding-box;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #3dffc2, #66ddff);
+  background-clip: padding-box;
+}
 *,
 *::before,
 *::after { box-sizing: border-box; }
@@ -199,6 +230,14 @@ code {
 }
 
 .btn-ghost:hover:not(:disabled) { border-color: rgba(0, 227, 155, 0.5); color: #c8ffe9; }
+
+.btn-danger {
+  background: linear-gradient(140deg, #ff8b97, #ff5468 55%, #e63b52);
+  color: #170509;
+  box-shadow: 0 14px 30px -16px rgba(255, 98, 116, 0.9);
+}
+
+.btn-danger:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 18px 34px -16px rgba(255, 98, 116, 1); }
 
 .btn-sm { padding: 8px 14px; font-size: 0.75rem; }
 
@@ -895,6 +934,97 @@ body:not(.is-admin) .tasks-table tbody tr.done .link-text {
 
 .cell-select { appearance: none; cursor: pointer; }
 
+/* ---------------- mapa pod tabelą ---------------- */
+
+.map-card { overflow: visible; }
+
+.map-frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 16 / 9;
+  min-height: 240px;
+  margin-top: 6px;
+  border-radius: 18px;
+  border: 1px solid var(--line-strong);
+  background: #07121f;
+  box-shadow: 0 30px 70px -46px rgba(0, 0, 0, 0.95);
+}
+
+.map-frame iframe {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
+
+@media (max-width: 760px) {
+  .map-frame { aspect-ratio: 4 / 5; min-height: 300px; }
+}
+
+/* ---------------- przełącznik „Linki” ---------------- */
+
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  padding: 5px 12px 5px 7px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(18, 33, 52, 0.7);
+  color: var(--muted);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+}
+
+.switch:hover { border-color: rgba(0, 227, 155, 0.45); }
+
+.switch input {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+}
+
+.switch-track {
+  position: relative;
+  width: 34px;
+  height: 19px;
+  border-radius: 999px;
+  border: 1px solid var(--line-strong);
+  background: rgba(6, 14, 24, 0.92);
+  transition: background 0.18s ease, border-color 0.18s ease;
+}
+
+.switch-knob {
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: var(--muted);
+  transition: transform 0.18s ease, background 0.18s ease;
+}
+
+.switch input:checked + .switch-track {
+  border-color: rgba(0, 227, 155, 0.65);
+  background: linear-gradient(90deg, rgba(0, 227, 155, 0.9), rgba(51, 204, 255, 0.75));
+}
+
+.switch input:checked + .switch-track .switch-knob {
+  transform: translateX(14px);
+  background: #04140f;
+}
+
+.switch input:checked ~ .switch-label { color: #c8ffe9; }
+
+.switch input:focus-visible + .switch-track { box-shadow: 0 0 0 3px rgba(0, 227, 155, 0.22); }
+
 /* ---------------- pasek admina ---------------- */
 
 .admin-bar {
@@ -1039,6 +1169,12 @@ body.is-admin { padding-bottom: 120px; }
 }
 
 .modal-icon .ico { width: 24px; height: 24px; }
+
+.modal-icon.danger {
+  color: var(--danger);
+  background: rgba(255, 98, 116, 0.12);
+  border-color: rgba(255, 98, 116, 0.35);
+}
 
 .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 

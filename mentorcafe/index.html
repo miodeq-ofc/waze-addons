@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="assets/styles.css?v=8" />
+  <link rel="stylesheet" href="assets/styles.css?v=12" />
   <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
 </head>
 <body  id="top">
@@ -134,16 +134,38 @@
         W tym roku każdy edytor otrzyma możliwość edytowania miasta, w którym na co dzień nie mieszka. Tym razem będzie to Radom. To świetna okazja do nauki edycji i zdobycia doświadczenia w nieznanym sobie obszarze.
       </p>
     </section>
+
+    <section class="card map-card">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">Miejsce spotkania</span>
+          <h2>Gdzie się spotykamy</h2>
+          <p class="muted">Mentor Cafe 2026 · Łódź — zobacz na mapie, gdzie odbędzie się spotkanie.</p>
+        </div>
+      </div>
+
+      <div class="map-frame">
+        <iframe
+          src="https://embed.waze.com/iframe?zoom=16&lat=51.772897&lon=19.458326&ct=livemap"
+          width="600" height="450" loading="lazy" allowfullscreen
+          title="Mapa Waze — miejsce spotkania Mentor Cafe 2026"></iframe>
+      </div>
+    </section>
   </main>
 
   <footer class="site-footer">
-    <p>Mentor Cafe 2026 · Łódź — spotkanie w celu wspólnego doskonalenia edycji map Waze. <span class="build">Wersja 2026.8</span> by Miodeq</p>
+    <p>Mentor Cafe 2026 · Łódź — spotkanie w celu wspólnego doskonalenia edycji map Waze. <span class="build">Wersja 2026.12</span> by Miodeq</p>
   </footer>
 
   <div class="admin-bar" id="adminBar" hidden>
     <div class="admin-bar-inner">
       <span class="admin-pill"><i></i>Tryb admina</span>
       <button class="btn btn-ghost btn-sm" id="addTaskBtn" type="button">+ Zadanie</button>
+      <label class="switch" title="Pokaż linki wszystkim">
+        <input type="checkbox" id="showLinksToggle" />
+        <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+        <span class="switch-label">Linki</span>
+      </label>
       <span class="sync" id="syncState" data-state="idle">Gotowe do zapisu</span>
       <span class="admin-spacer"></span>
       <span class="admin-note">Przypisanie, nowe zadanie, usunięcie i zaliczenie zapisują się od razu na GitHub — bez pobierania i wgrywania JSON-a.</span>
@@ -198,8 +220,23 @@
     </form>
   </div>
 
+  <div class="modal" id="confirmModal" hidden>
+    <div class="modal-backdrop" data-close-confirm></div>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+      <div class="modal-icon danger" aria-hidden="true">
+        <svg class="ico" viewBox="0 0 24 24"><path d="M4 7h16" /><path d="M9.5 7V5.4A1.4 1.4 0 0 1 10.9 4h2.2a1.4 1.4 0 0 1 1.4 1.4V7" /><path d="M6.5 7l.8 12.1A2 2 0 0 0 9.3 21h5.4a2 2 0 0 0 2-1.9L17.5 7" /><path d="M10 11v6M14 11v6" /></svg>
+      </div>
+      <h2 id="confirmTitle">Czy na pewno chcesz usunąć?</h2>
+      <p class="muted" id="confirmText">Tej operacji nie da się cofnąć.</p>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" type="button" data-close-confirm>Anuluj</button>
+        <button class="btn btn-danger" type="button" id="confirmOk">Tak, usuń</button>
+      </div>
+    </div>
+  </div>
+
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script src="assets/app.js?v=8" defer></script>
+  <script src="assets/app.js?v=12" defer></script>
 </body>
 </html>

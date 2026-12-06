@@ -87,6 +87,7 @@
   const DEFAULT_DATA = {
     version: 5,
     updatedAt: "",
+    showLinks: false,
     levels: defaultLevels(),
     tasks: []
   };
@@ -123,6 +124,7 @@
     return {
       version: 5,
       updatedAt: typeof source.updatedAt === "string" ? source.updatedAt : "",
+      showLinks: Boolean(source.showLinks),
       levels: levels,
       tasks: tasks
     };
@@ -406,7 +408,8 @@
     const person = personByNick(task.assignee);
     const level = person ? levelOf(person.nick) : null;
 
-    const linkCell = link
+    /* linki są ukryte, dopóki admin nie włączy ich przełącznikiem */
+    const linkCell = link && data.showLinks
       ? '<a class="link-chip" href="' + esc(link) + '" target="_blank" rel="noopener noreferrer" title="' + esc(link) + '">' +
           '<span class="link-dot"></span>' +
           '<span class="link-text">' + esc(link) + "</span>" +
@@ -505,6 +508,9 @@
     $("#adminBar").hidden = !admin;
     $("#adminBtn").classList.toggle("active", admin);
     $("#adminBtnLabel").textContent = admin ? "Wyloguj" : "Admin";
+
+    const linksToggle = $("#showLinksToggle");
+    if (linksToggle) linksToggle.checked = Boolean(data.showLinks);
   }
 
   function setAdmin(next) {
@@ -547,6 +553,34 @@
 
   const closeToken = () => { $("#tokenModal").hidden = true; };
 
+  /* ---------------- potwierdzanie usunięcia ---------------- */
+
+  let confirmResolve = null;
+
+  function askConfirm(title, text, okLabel) {
+    return new Promise((resolve) => {
+      confirmResolve = resolve;
+      $("#confirmTitle").textContent = title;
+      $("#confirmText").textContent = text;
+      $("#confirmOk").textContent = okLabel || "Usuń";
+      $("#confirmModal").hidden = false;
+      setTimeout(() => $("#confirmOk").focus(), 60);
+    });
+  }
+
+  function closeConfirm(result) {
+    if ($("#confirmModal").hidden) return;
+    $("#confirmModal").hidden = true;
+    const resolve = confirmResolve;
+    confirmResolve = null;
+    if (resolve) resolve(Boolean(result));
+  }
+
+  $("#confirmOk").addEventListener("click", () => closeConfirm(true));
+  $("#confirmModal").addEventListener("click", (event) => {
+    if (event.target.closest("[data-close-confirm]")) closeConfirm(false);
+  });
+
   /* ---------------- zdarzenia: admin ---------------- */
 
   $("#adminBtn").addEventListener("click", () => {
@@ -555,6 +589,19 @@
   });
 
   $("#logoutBtn").addEventListener("click", logout);
+
+  /* przełącznik: linki widoczne dla wszystkich czy tylko dla admina */
+  $("#showLinksToggle").addEventListener("change", (event) => {
+    data.showLinks = event.target.checked;
+    commit(data.showLinks ? "pokazano linki" : "ukryto linki");
+    renderAll();
+    applyAdminChrome();
+    toast(
+      data.showLinks
+        ? "Linki widoczne dla wszystkich — zapisuję na GitHubie"
+        : "Linki znów ukryte — zapisuję na GitHubie"
+    );
+  });
 
   /* ---------------- logowanie: 4 cyfry, sprawdzanie od razu ---------------- */
 
@@ -786,12 +833,25 @@
     }
   });
 
-  $("#tasksBody").addEventListener("click", (event) => {
+  $("#tasksBody").addEventListener("click", async (event) => {
     if (!admin) return;
     const deleteButton = event.target.closest('[data-act="del-task"]');
     if (!deleteButton) return;
 
-    data.tasks = data.tasks.filter((task) => task.id !== deleteButton.dataset.id);
+    const task = data.tasks.find((item) => item.id === deleteButton.dataset.id);
+    if (!task) return;
+
+    /* usuwanie tylko po potwierdzeniu — nic nie znika od razu po kliknięciu */
+    const label = (task.task || "zadanie bez treści").trim();
+    const shortLabel = label.length > 90 ? label.slice(0, 90) + "…" : label;
+    const confirmed = await askConfirm(
+      "Czy na pewno chcesz usunąć?",
+      "„" + shortLabel + "” zniknie z tabeli i z data.json na GitHubie. Tej operacji nie da się cofnąć.",
+      "Tak, usuń"
+    );
+    if (!confirmed) return;
+
+    data.tasks = data.tasks.filter((item) => item.id !== deleteButton.dataset.id);
     commit("usunięto zadanie");
     renderAll();
     toast("Usunięto zadanie — zapisane na GitHubie");
@@ -828,6 +888,10 @@
   document.addEventListener("visibilitychange", () => {
     if (!document.hidden) pollRemote();
   });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeConfirm(false);
+  }, true);
 
   /* ---------------- start ---------------- */
 
