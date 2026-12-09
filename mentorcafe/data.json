@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-09T19:29:58.073Z",
+  "updatedAt": "2026-12-09T19:30:57.617Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -158,6 +158,15 @@
       "id": "tmxgiv6udl8js",
       "link": "https://waze.com/pl/editor?env=row&lat=51.38952&lon=21.13048&zoomLevel=19&nodes=111475164",
       "task": "Dodanie wskazówek oraz APR",
+      "assignee": "",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxgiwx3z5vek",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.37911&lon=21.12890&zoomLevel=20&nodes=112116318",
+      "task": "APR",
       "assignee": "",
       "done": false,
       "doneBy": "",
