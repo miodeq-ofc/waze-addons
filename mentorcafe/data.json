@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-09T19:30:57.617Z",
+  "updatedAt": "2026-12-09T19:31:47.495Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -167,6 +167,15 @@
       "id": "tmxgiwx3z5vek",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37911&lon=21.12890&zoomLevel=20&nodes=112116318",
       "task": "APR",
+      "assignee": "",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxgiy1lz7ncg",
+      "link": "",
+      "task": "",
       "assignee": "",
       "done": false,
       "doneBy": "",
