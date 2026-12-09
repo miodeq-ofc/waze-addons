@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-06T19:15:45.850Z",
+  "updatedAt": "2026-12-09T19:29:34.309Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -149,6 +149,15 @@
       "id": "tmxc7zc0tc2de",
       "link": "https://waze.com/pl/editor?env=row&lat=51.38121&lon=21.17700&zoomLevel=20&segments=119007734",
       "task": "Typ drogi, czasami będzie prowadzić przez rondo",
+      "assignee": "",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxgiv6udl8js",
+      "link": "",
+      "task": "",
       "assignee": "",
       "done": false,
       "doneBy": "",
