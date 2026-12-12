@@ -1219,6 +1219,49 @@ body.is-admin .toast { bottom: 96px; }
 
 /* ---------------- stopka ---------------- */
 
+/* znak edytora nad stopką: bez tła, tylko napis w kolorze strony */
+.editor-mark {
+  position: relative;
+  z-index: 1;
+  width: min(1180px, 100% - 2 * clamp(14px, 4vw, 34px));
+  margin: 18px auto 0;
+  padding: 26px 2px 10px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 10px;
+  color: rgba(233, 242, 251, 0.5);
+  line-height: 1;
+}
+
+.editor-mark-img {
+  display: block;
+  width: min(520px, 100%);
+  height: auto;
+}
+
+.editor-mark.no-image .editor-mark-img { display: none; }
+
+.editor-mark:not(.no-image) .editor-mark-text { display: none; }
+
+.editor-mark-text {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: center;
+  gap: 0 10px;
+}
+
+.editor-mark-waze,
+.editor-mark-map {
+  font-weight: 800;
+  letter-spacing: -0.035em;
+  font-size: clamp(1.5rem, 4.4vw, 2.2rem);
+}
+
+.editor-mark-waze { color: rgba(233, 242, 251, 0.62); font-weight: 900; }
+
 .site-footer {
   position: relative;
   z-index: 1;
