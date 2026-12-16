@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-16T19:55:36.163Z",
+  "updatedAt": "2026-12-16T19:58:39.870Z",
   "showLinks": false,
   "levels": {
     "Wcrhu": 6,
@@ -195,9 +195,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.40947&lon=21.15027&zoomLevel=17&segments=405281094",
       "task": "ograniczenia",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "admin",
+      "doneAt": "2026-12-16T19:58:39.870Z"
     },
     {
       "id": "tmxqhty3u68gn",
