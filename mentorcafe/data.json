@@ -1,7 +1,7 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-16T19:26:53.468Z",
-  "showLinks": true,
+  "updatedAt": "2026-12-16T19:46:36.826Z",
+  "showLinks": false,
   "levels": {
     "Wcrhu": 6,
     "Miodeq": 4,
@@ -94,7 +94,7 @@
     {
       "id": "t10",
       "link": "https://waze.com/pl/editor?env=row&lat=51.40566&lon=21.15111&zoomLevel=20&nodes=233443901",
-      "task": "Co w tym skrzyżowaniu jest źle, chodzi o 15m",
+      "task": "Zawracanie",
       "assignee": "",
       "done": false,
       "doneBy": "",
@@ -185,6 +185,60 @@
       "id": "tmxi04ob5s0dy",
       "link": "https://waze.com/pl/editor?env=row&lat=53.77400&lon=20.49383&zoomLevel=19&segments=453442916",
       "task": "Czy tutaj powinno być zagrożenie, ppr",
+      "assignee": "",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxqgw8v4h5d1",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.40947&lon=21.15027&zoomLevel=17&segments=405281094",
+      "task": "ograniczenia",
+      "assignee": "",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxqhty3u68gn",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.37967&lon=21.17200&zoomLevel=19&segments=275440051",
+      "task": "ruting",
+      "assignee": "",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxqhvjpbhxv6",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.38852&lon=21.02544&zoomLevel=17&segments=456779948",
+      "task": "ruting na rampach",
+      "assignee": "",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxqi215af5cj",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.36638&lon=21.28816&zoomLevel=16&segments=283020740",
+      "task": "Grzmucin, granice",
+      "assignee": "",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxqi5a5s0enl",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.41970&lon=21.28431&zoomLevel=17&segments=467807068",
+      "task": "Berberysowa",
+      "assignee": "",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxqjk2hm5xlx",
+      "link": "",
+      "task": "",
       "assignee": "",
       "done": false,
       "doneBy": "",
