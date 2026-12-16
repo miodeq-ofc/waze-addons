@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-16T19:55:30.737Z",
+  "updatedAt": "2026-12-16T19:55:33.410Z",
   "showLinks": false,
   "levels": {
     "Wcrhu": 6,
@@ -176,7 +176,7 @@
       "id": "tmxgiy1lz7ncg",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37746&lon=21.13610&zoomLevel=19&bigJunctions=151781",
       "task": "Wskazówki na JB",
-      "assignee": "",
+      "assignee": "tlewandster",
       "done": false,
       "doneBy": "",
       "doneAt": ""
