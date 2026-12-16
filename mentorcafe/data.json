@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-16T20:02:33.686Z",
+  "updatedAt": "2026-12-16T20:03:08.736Z",
   "showLinks": false,
   "levels": {
     "Wcrhu": 6,
@@ -15,9 +15,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558",
       "task": "Split, poprawa segmentów",
       "assignee": "",
-      "done": true,
-      "doneBy": "Miodeq",
-      "doneAt": "2026-12-16T19:54:08.609Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t02",
@@ -105,9 +105,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.40571&lon=21.12036&zoomLevel=20&nodes=97098915",
       "task": "Brakuje segmentu, przerobić na H",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-16T20:00:15.054Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t12",
