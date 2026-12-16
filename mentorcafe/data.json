@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-16T19:46:42.101Z",
+  "updatedAt": "2026-12-16T19:49:10.838Z",
   "showLinks": false,
   "levels": {
     "Wcrhu": 6,
@@ -230,15 +230,6 @@
       "id": "tmxqi5a5s0enl",
       "link": "https://waze.com/pl/editor?env=row&lat=51.41970&lon=21.28431&zoomLevel=17&segments=467807068",
       "task": "Berberysowa",
-      "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
-    },
-    {
-      "id": "tmxqjk2hm5xlx",
-      "link": "test",
-      "task": "test",
       "assignee": "",
       "done": false,
       "doneBy": "",
