@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-16T19:46:39.582Z",
+  "updatedAt": "2026-12-16T19:46:42.101Z",
   "showLinks": false,
   "levels": {
     "Wcrhu": 6,
@@ -238,7 +238,7 @@
     {
       "id": "tmxqjk2hm5xlx",
       "link": "test",
-      "task": "",
+      "task": "test",
       "assignee": "",
       "done": false,
       "doneBy": "",
