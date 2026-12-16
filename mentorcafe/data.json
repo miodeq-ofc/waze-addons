@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-16T19:58:39.870Z",
+  "updatedAt": "2026-12-16T20:00:15.054Z",
   "showLinks": false,
   "levels": {
     "Wcrhu": 6,
@@ -69,9 +69,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.37504&lon=21.15632&zoomLevel=19&nodes=178779638",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-16T19:55:36.163Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "t08",
@@ -86,7 +86,7 @@
       "id": "t09",
       "link": "https://waze.com/pl/editor?env=row&lat=51.40303&lon=21.11707&zoomLevel=20&nodes=156659671",
       "task": "Skrzyżowanie typu H, bypass",
-      "assignee": "rosmana06",
+      "assignee": "",
       "done": false,
       "doneBy": "",
       "doneAt": ""
@@ -105,9 +105,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.40571&lon=21.12036&zoomLevel=20&nodes=97098915",
       "task": "Brakuje segmentu, przerobić na H",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "admin",
+      "doneAt": "2026-12-16T20:00:15.054Z"
     },
     {
       "id": "t12",
@@ -122,7 +122,7 @@
       "id": "tmxc7nwde5tbh",
       "link": "https://waze.com/pl/editor?env=row&lat=51.40022&lon=21.16283&zoomLevel=19&nodes=148583183",
       "task": "Czy wymagany jest bypass",
-      "assignee": "squnxik",
+      "assignee": "",
       "done": false,
       "doneBy": "",
       "doneAt": ""
@@ -168,15 +168,15 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.37911&lon=21.12890&zoomLevel=20&nodes=112116318",
       "task": "APR",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-16T19:55:35.174Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "tmxgiy1lz7ncg",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37746&lon=21.13610&zoomLevel=19&bigJunctions=151781",
       "task": "Wskazówki na JB",
-      "assignee": "tlewandster",
+      "assignee": "",
       "done": false,
       "doneBy": "",
       "doneAt": ""
@@ -195,9 +195,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.40947&lon=21.15027&zoomLevel=17&segments=405281094",
       "task": "ograniczenia",
       "assignee": "",
-      "done": true,
-      "doneBy": "admin",
-      "doneAt": "2026-12-16T19:58:39.870Z"
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
     },
     {
       "id": "tmxqhty3u68gn",
