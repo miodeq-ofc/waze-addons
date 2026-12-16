@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-16T19:55:33.410Z",
+  "updatedAt": "2026-12-16T19:55:36.163Z",
   "showLinks": false,
   "levels": {
     "Wcrhu": 6,
@@ -69,9 +69,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.37504&lon=21.15632&zoomLevel=19&nodes=178779638",
       "task": "Split, skrzyżowanie typu T",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "admin",
+      "doneAt": "2026-12-16T19:55:36.163Z"
     },
     {
       "id": "t08",
@@ -168,9 +168,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.37911&lon=21.12890&zoomLevel=20&nodes=112116318",
       "task": "APR",
       "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "admin",
+      "doneAt": "2026-12-16T19:55:35.174Z"
     },
     {
       "id": "tmxgiy1lz7ncg",
