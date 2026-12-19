@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T11:59:04.672Z",
+  "updatedAt": "2026-12-19T11:59:35.918Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -51,9 +51,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.37923&lon=21.12866&zoomLevel=20&nodes=112116318",
       "task": "Skrzyżowanie typu H, do przeciągnięcia płn-płd",
       "assignee": "rosmana06",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "rosmana06",
+      "doneAt": "2026-12-19T11:59:35.918Z"
     },
     {
       "id": "t06",
