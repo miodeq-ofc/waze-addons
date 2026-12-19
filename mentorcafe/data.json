@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T13:40:18.700Z",
+  "updatedAt": "2026-12-19T18:09:04.385Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -150,9 +150,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.38121&lon=21.17700&zoomLevel=20&segments=119007734",
       "task": "Typ drogi, czasami będzie prowadzić przez rondo",
       "assignee": "Miodeq",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Miodeq",
+      "doneAt": "2026-12-19T18:09:04.385Z"
     },
     {
       "id": "tmxgiv6udl8js",
