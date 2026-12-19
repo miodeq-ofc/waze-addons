@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T20:44:27.503Z",
+  "updatedAt": "2026-12-19T20:45:12.229Z",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -62,7 +62,7 @@
     {
       "id": "dmxuvrkkgyvu1",
       "title": "WME Junction Angle Info",
-      "url": "https://update.greasyfork.org/scripts/35547/WME%20Junction%20Angle%20Info.user.js"
+      "url": "https://greasyfork.org/pl/scripts/35547-wme-junction-angle-info"
     },
     {
       "id": "dmxuvsvsoc31h",
