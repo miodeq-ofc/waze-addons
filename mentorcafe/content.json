@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T20:40:39.351Z",
+  "updatedAt": "2026-12-19T20:43:19.541Z",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -71,8 +71,8 @@
     },
     {
       "id": "dmxuvt4frt1d3",
-      "title": "Skrypt",
-      "url": ""
+      "title": "Geoportal stworzony przeze mnie :)",
+      "url": "https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/files/geoportal-by-miodeq.user.js"
     }
   ]
 }
