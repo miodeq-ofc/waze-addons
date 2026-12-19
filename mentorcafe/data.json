@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T09:44:15.680Z",
+  "updatedAt": "2026-12-19T09:50:59.642Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -86,7 +86,7 @@
       "id": "t09",
       "link": "https://waze.com/pl/editor?env=row&lat=51.40303&lon=21.11707&zoomLevel=20&nodes=156659671",
       "task": "Skrzyżowanie typu H, bypass",
-      "assignee": "",
+      "assignee": "tlewandster",
       "done": false,
       "doneBy": "",
       "doneAt": ""
