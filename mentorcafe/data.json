@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T10:15:16.000Z",
+  "updatedAt": "2026-12-19T10:18:27.063Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -167,7 +167,7 @@
       "id": "tmxgiwx3z5vek",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37911&lon=21.12890&zoomLevel=20&nodes=112116318",
       "task": "APR",
-      "assignee": "",
+      "assignee": "rosmana06",
       "done": false,
       "doneBy": "",
       "doneAt": ""
@@ -176,7 +176,7 @@
       "id": "tmxgiy1lz7ncg",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37746&lon=21.13610&zoomLevel=19&bigJunctions=151781",
       "task": "Wskazówki na JB",
-      "assignee": "",
+      "assignee": "Miodeq",
       "done": false,
       "doneBy": "",
       "doneAt": ""
