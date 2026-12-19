@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T20:28:18.222Z",
+  "updatedAt": "2026-12-19T20:31:30.191Z",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -58,11 +58,5 @@
       "role": "editor"
     }
   ],
-  "downloads": [
-    {
-      "id": "dmxuv5zrqh0gm",
-      "title": "TEST TEST TEST TEST TESTTEST TEST T",
-      "url": "https://github.com/"
-    }
-  ]
+  "downloads": []
 }
