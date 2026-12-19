@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T09:32:41.474Z",
+  "updatedAt": "2026-12-19T09:32:58.671Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -77,7 +77,7 @@
       "id": "t08",
       "link": "https://waze.com/pl/editor?env=row&lat=51.36825&lon=21.15679&zoomLevel=19&nodes=226628241",
       "task": "Split, skrzyżowanie typu T",
-      "assignee": "",
+      "assignee": "tlewandster",
       "done": false,
       "doneBy": "",
       "doneAt": ""
