@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T10:57:47.565Z",
+  "updatedAt": "2026-12-19T10:57:55.260Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -105,9 +105,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.40571&lon=21.12036&zoomLevel=20&nodes=97098915",
       "task": "Brakuje segmentu, przerobić na H",
       "assignee": "tlewandster",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "tlewandster",
+      "doneAt": "2026-12-19T10:57:55.260Z"
     },
     {
       "id": "t12",
