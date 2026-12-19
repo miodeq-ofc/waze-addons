@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T18:42:21.689Z",
+  "updatedAt": "2026-12-19T19:56:05.092Z",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -23,6 +23,8 @@
     "tasksTitle": "Zadania",
     "searchPlaceholder": "Szukaj zadania, edytora, linku…",
     "tasksHint": "W tym roku każdy edytor otrzyma możliwość edytowania miasta, w którym na co dzień nie mieszka. Tym razem będzie to Radom. To świetna okazja do nauki edycji i zdobycia doświadczenia w nieznanym sobie obszarze.",
+    "downloadsEyebrow": "Do pobrania",
+    "downloadsTitle": "Materiały do pobrania",
     "colLink": "Link",
     "colEditor": "Edytor",
     "colTask": "Zadanie do wykonania",
@@ -31,9 +33,8 @@
     "mapEyebrow": "Miejsce spotkania",
     "mapTitle": "Gdzie się spotykamy",
     "mapText": "Qubus Hotel Łódź — 19 grudnia, 9:00, sala konferencyjna",
-    "footerLead": "Mentor Café Nieoficjalna strona społeczności Waze.",
-    "footerVersion": "Wersja 2026.9",
-    "footerAuthor": "by Miodeq"
+    "mapEmbed": "https://embed.waze.com/iframe?zoom=17&lat=51.757544&lon=19.449296&pin=1&ct=livemap",
+    "footerVersion": "Wersja 2026.9"
   },
   "people": [
     {
@@ -52,5 +53,6 @@
       "nick": "tlewandster",
       "role": "editor"
     }
-  ]
+  ],
+  "downloads": []
 }
