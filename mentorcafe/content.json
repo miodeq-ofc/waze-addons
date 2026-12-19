@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T20:47:03.087Z",
+  "updatedAt": "2026-12-19T20:48:08.956Z",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -67,7 +67,7 @@
     {
       "id": "dmxuvsvsoc31h",
       "title": "WME Validator",
-      "url": "https://update.greasyfork.org/scripts/1571/WME%20Validator.user.js"
+      "url": "https://greasyfork.org/pl/scripts/1571-wme-validator"
     },
     {
       "id": "dmxuvt4frt1d3",
