@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T10:57:55.260Z",
+  "updatedAt": "2026-12-19T11:23:07.104Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -212,7 +212,7 @@
       "id": "tmxqhvjpbhxv6",
       "link": "https://waze.com/pl/editor?env=row&lat=51.38852&lon=21.02544&zoomLevel=17&segments=456779948",
       "task": "ruting na rampach",
-      "assignee": "",
+      "assignee": "Wcrhu",
       "done": false,
       "doneBy": "",
       "doneAt": ""
