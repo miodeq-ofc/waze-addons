@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T08:20:49.546Z",
+  "updatedAt": "2026-12-19T08:35:16.182Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -24,9 +24,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.39178&lon=21.14836&zoomLevel=20&nodes=112063976",
       "task": "Split północ aż do kolejnego skrzyżowania",
       "assignee": "Wcrhu",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T08:35:16.182Z"
     },
     {
       "id": "t03",
