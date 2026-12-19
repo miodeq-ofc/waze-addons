@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T20:46:20.534Z",
+  "updatedAt": "2026-12-19T20:47:03.087Z",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -77,7 +77,7 @@
     {
       "id": "dmxuvxsbvu8ic",
       "title": "WME Color Highlights",
-      "url": "https://update.greasyfork.org/scripts/3206/WME%20Color%20Highlights.user.js"
+      "url": "https://greasyfork.org/pl/scripts/3206-wme-color-highlights"
     }
   ]
 }
