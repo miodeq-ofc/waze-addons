@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T09:09:49.408Z",
+  "updatedAt": "2026-12-19T09:10:50.594Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -41,7 +41,7 @@
       "id": "t04",
       "link": "https://www.waze.com/pl/editor/?env=row&lat=51.38764&lon=21.14906&zoomLevel=19&nodes=125004222&tab=feature_editor",
       "task": "Ścieżki się rozjeżdżają",
-      "assignee": "",
+      "assignee": "tlewandster",
       "done": false,
       "doneBy": "",
       "doneAt": ""
