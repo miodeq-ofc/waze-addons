@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T12:02:01.913Z",
+  "updatedAt": "2026-12-19T13:40:18.700Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -159,81 +159,81 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.38952&lon=21.13048&zoomLevel=19&nodes=111475164",
       "task": "Dodanie wskazówek oraz APR",
       "assignee": "Miodeq",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Miodeq",
+      "doneAt": "2026-12-19T13:40:18.700Z"
     },
     {
       "id": "tmxgiwx3z5vek",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37911&lon=21.12890&zoomLevel=20&nodes=112116318",
       "task": "APR",
       "assignee": "Miodeq",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Miodeq",
+      "doneAt": "2026-12-19T13:40:18.272Z"
     },
     {
       "id": "tmxgiy1lz7ncg",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37746&lon=21.13610&zoomLevel=19&bigJunctions=151781",
       "task": "Wskazówki na JB",
       "assignee": "Miodeq",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Miodeq",
+      "doneAt": "2026-12-19T13:40:17.883Z"
     },
     {
       "id": "tmxi04ob5s0dy",
       "link": "https://waze.com/pl/editor?env=row&lat=53.77400&lon=20.49383&zoomLevel=19&segments=453442916",
       "task": "Czy tutaj powinno być zagrożenie, ppr",
       "assignee": "Miodeq",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Miodeq",
+      "doneAt": "2026-12-19T13:40:17.508Z"
     },
     {
       "id": "tmxqgw8v4h5d1",
       "link": "https://waze.com/pl/editor?env=row&lat=51.40947&lon=21.15027&zoomLevel=17&segments=405281094",
       "task": "ograniczenia",
       "assignee": "Wcrhu",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T13:40:17.148Z"
     },
     {
       "id": "tmxqhty3u68gn",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37967&lon=21.17200&zoomLevel=19&segments=275440051",
       "task": "ruting",
       "assignee": "Wcrhu",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T13:40:16.780Z"
     },
     {
       "id": "tmxqhvjpbhxv6",
       "link": "https://waze.com/pl/editor?env=row&lat=51.38852&lon=21.02544&zoomLevel=17&segments=456779948",
       "task": "ruting na rampach",
       "assignee": "Wcrhu",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T13:40:16.390Z"
     },
     {
       "id": "tmxqi215af5cj",
       "link": "https://waze.com/pl/editor?env=row&lat=51.36638&lon=21.28816&zoomLevel=16&segments=283020740",
       "task": "Grzmucin, granice",
       "assignee": "Wcrhu",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T13:40:15.972Z"
     },
     {
       "id": "tmxqi5a5s0enl",
       "link": "https://waze.com/pl/editor?env=row&lat=51.41970&lon=21.28431&zoomLevel=17&segments=467807068",
       "task": "Berberysowa",
-      "assignee": "",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "assignee": "Wcrhu",
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T13:40:15.521Z"
     }
   ]
 }
