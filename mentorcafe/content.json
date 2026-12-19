@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T20:22:49.039Z",
+  "updatedAt": "2026-12-19T20:22:57.724Z",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -62,7 +62,7 @@
     {
       "id": "dmxuv5zrqh0gm",
       "title": "TEST",
-      "url": "hh"
+      "url": "https://github.com/"
     }
   ]
 }
