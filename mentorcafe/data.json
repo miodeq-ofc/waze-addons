@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T08:20:47.484Z",
+  "updatedAt": "2026-12-19T08:20:49.546Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -14,7 +14,7 @@
       "id": "t01",
       "link": "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558",
       "task": "Split, poprawa segmentów",
-      "assignee": "Wcrhu",
+      "assignee": "",
       "done": false,
       "doneBy": "",
       "doneAt": ""
