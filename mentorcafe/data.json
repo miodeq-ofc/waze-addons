@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T11:54:26.213Z",
+  "updatedAt": "2026-12-19T11:59:04.672Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -96,9 +96,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.40566&lon=21.15111&zoomLevel=20&nodes=233443901",
       "task": "Zawracanie",
       "assignee": "squnxik",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "squnxik",
+      "doneAt": "2026-12-19T11:59:04.672Z"
     },
     {
       "id": "t11",
