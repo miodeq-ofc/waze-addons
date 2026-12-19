@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T19:57:13.164Z",
+  "updatedAt": "2026-12-19T20:22:04.322Z",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -59,11 +59,11 @@
     },
     {
       "nick": "nowy6",
-      "role": "editor"
+      "role": "mentor"
     },
     {
       "nick": "nowy7",
-      "role": "editor"
+      "role": "mentor"
     }
   ],
   "downloads": []
