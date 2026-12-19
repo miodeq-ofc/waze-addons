@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T18:09:04.385Z",
+  "updatedAt": "2026-12-19T20:36:43.764Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -108,15 +108,6 @@
       "done": true,
       "doneBy": "tlewandster",
       "doneAt": "2026-12-19T10:57:55.260Z"
-    },
-    {
-      "id": "t12",
-      "link": "https://waze.com/pl/editor?env=row&lat=51.42583&lon=21.15849&zoomLevel=20&nodes=254909381",
-      "task": "Łatwy split",
-      "assignee": "rosmana06",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
     },
     {
       "id": "tmxc7nwde5tbh",
