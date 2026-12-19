@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T10:18:32.825Z",
+  "updatedAt": "2026-12-19T10:19:08.929Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -122,7 +122,7 @@
       "id": "tmxc7nwde5tbh",
       "link": "https://waze.com/pl/editor?env=row&lat=51.40022&lon=21.16283&zoomLevel=19&nodes=148583183",
       "task": "Czy wymagany jest bypass",
-      "assignee": "",
+      "assignee": "tlewandster",
       "done": false,
       "doneBy": "",
       "doneAt": ""
