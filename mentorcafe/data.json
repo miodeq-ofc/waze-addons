@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T09:42:29.263Z",
+  "updatedAt": "2026-12-19T09:42:33.949Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -33,9 +33,9 @@
       "link": "https://waze.com/pl/editor?env=row&lat=51.41986&lon=21.16351&zoomLevel=20&segments=103599963",
       "task": "Zawracanie do poprawy",
       "assignee": "squnxik",
-      "done": false,
-      "doneBy": "",
-      "doneAt": ""
+      "done": true,
+      "doneBy": "squnxik",
+      "doneAt": "2026-12-19T09:42:33.949Z"
     },
     {
       "id": "t04",
