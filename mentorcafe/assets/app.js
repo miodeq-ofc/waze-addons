@@ -1,28 +1,33 @@
 /* =========================================================
    Mentor Café 2026 · Łódź — logika strony
    Czysty HTML/CSS/JS: brak backendu, brak PHP.
-   Stała lista: 2 mentorów + 3 edytorów, poziomy wpisane na stałe.
-   Tabela: każda zmiana admina od razu commituje data.json przez GitHub API.
+   Zadania leżą w data.json, teksty strony i osoby w content.json.
+   Każda zmiana admina leci na GitHub przez API po krótkiej chwili.
    ========================================================= */
 (() => {
   "use strict";
 
   const STORE_KEY = "mentor-cafe-2026:data:v5";
+  const CONTENT_KEY = "mentor-cafe-2026:content:v1";
   const ADMIN_KEY = "mentor-cafe-2026:admin";
   const TOKEN_KEY = "mentor-cafe-2026:gh-token";
   const DATA_FILE = "data.json";
-  const ADMIN_PASSWORD = "1912";
+  const CONTENT_FILE = "content.json";
   const REFRESH_MS = 10000;
-  const PUSH_DELAY_MS = 1200;
+  const PUSH_DELAY_MS = 5000;
+  const DOWNLOAD_TITLE_MAX = 35;
+  const DOWNLOAD_DEFAULT_TITLE = "Skrypt";
   const WAZE_PROFILE = "https://www.waze.com/pl/user/editor/";
 
-  /* Repozytorium, w którym leży strona i data.json */
+  /* Repozytorium, w którym leżą strona, data.json i content.json */
   const GITHUB = {
     owner: "miodeq-ofc",
     repo: "waze-addons",
     branch: "main",
     path: "mentorcafe/data.json",
-    api: "https://api.github.com/repos/miodeq-ofc/waze-addons/contents/mentorcafe/data.json"
+    api: "https://api.github.com/repos/miodeq-ofc/waze-addons/contents/mentorcafe/data.json",
+    contentPath: "mentorcafe/content.json",
+    contentApi: "https://api.github.com/repos/miodeq-ofc/waze-addons/contents/mentorcafe/content.json"
   };
 
   /* Oficjalne ikony poziomów WME — pobrane raz, leżą lokalnie */
@@ -37,15 +42,51 @@
 
   const UNKNOWN_LEVEL_ICON = "assets/levels/unknown.svg";
 
-  /* Skład spotkania na stałe — bez zapisów, bez dodawania osób */
-  /* Wcrhu pierwszy jako mentor, miodeq pod nim */
-  const ROSTER = [
+  /* Domyślny skład spotkania. Prawdziwa lista osób jest w content.json. */
+  const DEFAULT_ROSTER = [
     { nick: "Wcrhu", role: "mentor", level: 6 },
     { nick: "Miodeq", role: "mentor", level: 4 },
     { nick: "rosmana06", role: "editor", level: 2 },
     { nick: "squnxik", role: "editor", level: 3 },
     { nick: "tlewandster", role: "editor", level: 2 }
   ];
+
+  /* Domyślne teksty strony. Prawdziwe teksty są w content.json. */
+  const DEFAULT_TEXTS = {
+    eventName: "Mentor Café",
+    year: "2026",
+    city: "Łódź",
+    heroEyebrow: "Waze Community · Polska",
+    eventSub: "Kameralne spotkanie edytorów Waze na poziomach 1–3 w Łodzi, prowadzone przez mentorów. Odbędzie się 19 grudnia o 9:00. Każdy uczestnik otrzyma kilka segmentów do edycji, a mentorzy będą służyć pomocą na miejscu. Omówimy zagadnienia od podstaw rysowania segmentów po bardziej skomplikowane skrzyżowania.",
+    tag2: "#MentorCafe2026",
+    tag3: "Edytorzy LEVEL 1–3",
+    tag4: "3 edytorów · 2 mentorów",
+    statTasks: "Zadania",
+    statDone: "Zaliczone",
+    statEditors: "Edytorzy",
+    statProgress: "Postęp",
+    mentorsEyebrow: "Mentorzy",
+    mentorsTitle: "Kto prowadzi spotkanie",
+    mentorSub: "Poprawiamy mapę razem.",
+    editorsEyebrow: "Ekipa",
+    editorsTitle: "Uczestnicy spotkania",
+    tasksEyebrow: "Mapa zadań",
+    tasksTitle: "Zadania",
+    searchPlaceholder: "Szukaj zadania, edytora, linku…",
+    tasksHint: "W tym roku każdy edytor otrzyma możliwość edytowania miasta, w którym na co dzień nie mieszka. Tym razem będzie to Radom. To świetna okazja do nauki edycji i zdobycia doświadczenia w nieznanym sobie obszarze.",
+    downloadsEyebrow: "Do pobrania",
+    downloadsTitle: "Materiały do pobrania",
+    colLink: "Link",
+    colEditor: "Edytor",
+    colTask: "Zadanie do wykonania",
+    colDone: "Status",
+    colActions: "Akcje",
+    mapEyebrow: "Miejsce spotkania",
+    mapTitle: "Gdzie się spotykamy",
+    mapText: "Qubus Hotel Łódź — 19 grudnia, 9:00, sala konferencyjna",
+    mapEmbed: "https://embed.waze.com/iframe?zoom=17&lat=51.757544&lon=19.449296&pin=1&ct=livemap",
+    footerVersion: "Wersja 2026.9"
+  };
 
   /* Lista zadań NIE jest wpisana w kod — jedynym źródłem jest zawsze data.json */
 
@@ -65,7 +106,7 @@
   const clone = (value) => JSON.parse(JSON.stringify(value));
 
   const personByNick = (nick) =>
-    ROSTER.find((person) => person.nick.toLowerCase() === String(nick || "").toLowerCase()) || null;
+    content.people.find((person) => person.nick.toLowerCase() === String(nick || "").toLowerCase()) || null;
 
   const canonicalNick = (nick) => {
     const person = personByNick(nick);
@@ -77,9 +118,12 @@
     return level >= 1 && level <= 6 ? level : null;
   };
 
-  const defaultLevels = () => {
+  const defaultLevelsFor = (people) => {
     const levels = {};
-    ROSTER.forEach((person) => { levels[person.nick] = person.level; });
+    people.forEach((person) => {
+      const known = DEFAULT_ROSTER.find((item) => item.nick.toLowerCase() === person.nick.toLowerCase());
+      levels[person.nick] = known ? known.level : null;
+    });
     return levels;
   };
 
@@ -88,11 +132,12 @@
     version: 5,
     updatedAt: "",
     showLinks: false,
-    levels: defaultLevels(),
+    levels: defaultLevelsFor(DEFAULT_ROSTER),
     tasks: []
   };
 
   let data = clone(DEFAULT_DATA);
+  let content = normalizeContent(null);
   let admin = false;
   let query = "";
 
@@ -102,10 +147,11 @@
     const source = raw && typeof raw === "object" ? raw : {};
     const levels = {};
 
-    ROSTER.forEach((person) => {
+    content.people.forEach((person) => {
+      const known = DEFAULT_ROSTER.find((item) => item.nick.toLowerCase() === person.nick.toLowerCase());
       const value = source.levels && Object.prototype.hasOwnProperty.call(source.levels, person.nick)
         ? source.levels[person.nick]
-        : person.level;
+        : (known ? known.level : null);
       levels[person.nick] = validLevel(value);
     });
 
@@ -161,6 +207,127 @@
     }
   }
 
+  /* ---------------- treść strony (content.json) ---------------- */
+
+  function normalizeContent(raw) {
+    const source = raw && typeof raw === "object" ? raw : {};
+    const texts = {};
+
+    Object.keys(DEFAULT_TEXTS).forEach((key) => {
+      const value = source.texts && typeof source.texts[key] === "string"
+        ? source.texts[key].replace(/\s+/g, " ").trim()
+        : "";
+      texts[key] = value || DEFAULT_TEXTS[key];
+    });
+
+    const people = Array.isArray(source.people)
+      ? source.people
+          .filter((person) => person && typeof person === "object" && String(person.nick || "").trim())
+          .map((person) => ({
+            nick: String(person.nick).trim().slice(0, 32),
+            role: person.role === "mentor" ? "mentor" : "editor"
+          }))
+      : DEFAULT_ROSTER.map((person) => ({ nick: person.nick, role: person.role }));
+
+    const downloads = (Array.isArray(source.downloads) ? source.downloads : [])
+      .filter((item) => item && typeof item === "object")
+      .map((item) => ({
+        id: String(item.id || uid("d")),
+        title: String(item.title || "").replace(/\s+/g, " ").trim().slice(0, DOWNLOAD_TITLE_MAX),
+        url: String(item.url || "").trim()
+      }))
+      .filter((item) => item.title || item.url);
+
+    return {
+      version: 1,
+      updatedAt: typeof source.updatedAt === "string" ? source.updatedAt : "",
+      texts: texts,
+      people: people,
+      downloads: downloads
+    };
+  }
+
+  const T = (key) => (content.texts && content.texts[key]) || DEFAULT_TEXTS[key] || "";
+
+  function saveContentLocal() {
+    try {
+      localStorage.setItem(CONTENT_KEY, JSON.stringify(content));
+    } catch (error) {
+      /* brak miejsca w przeglądarce: strona dalej działa */
+    }
+  }
+
+  function readContentStore() {
+    try {
+      const raw = localStorage.getItem(CONTENT_KEY);
+      return raw ? normalizeContent(JSON.parse(raw)) : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  async function readRepoContent() {
+    try {
+      const response = await fetch(CONTENT_FILE + "?nocache=" + Date.now() + "-" + Math.random().toString(36).slice(2, 7), {
+        cache: "no-store"
+      });
+      if (!response.ok) return null;
+      const json = await response.json();
+      return json && typeof json === "object" ? normalizeContent(json) : null;
+    } catch (error) {
+      return null;
+    }
+  }
+
+  /* Wstawia teksty z content.json w całą stronę. Pole w trakcie edycji jest pomijane. */
+  function applyContent() {
+    document.title = (T("eventName") + " " + T("year") + " · " + T("city")).replace(/\s+/g, " ").trim();
+
+    const brand = $("#brandYearCity");
+    if (brand) brand.textContent = T("year") + " · " + T("city").toLowerCase();
+
+    document.querySelectorAll("[data-edit]").forEach((element) => {
+      if (element === document.activeElement) return;
+      const key = element.dataset.edit;
+      if (Object.prototype.hasOwnProperty.call(content.texts, key)) element.textContent = content.texts[key];
+    });
+
+    const frame = $("#mapFrame");
+    if (frame && frame.getAttribute("src") !== T("mapEmbed")) frame.setAttribute("src", T("mapEmbed"));
+
+    const search = $("#searchInput");
+    if (search) search.placeholder = T("searchPlaceholder");
+  }
+
+  /* W trybie admina każdy tekst z data-edit można kliknąć i zmienić na żywo. */
+  const PLAIN_TEXT_EDIT = (() => {
+    try {
+      const probe = document.createElement("div");
+      probe.contentEditable = "plaintext-only";
+      return probe.contentEditable === "plaintext-only";
+    } catch (error) {
+      return false;
+    }
+  })();
+
+  function applyEditability() {
+    document.querySelectorAll("[data-edit], [data-edit-person]").forEach((element) => {
+      if (admin) {
+        if (!element.isContentEditable) {
+          element.setAttribute("contenteditable", PLAIN_TEXT_EDIT ? "plaintext-only" : "true");
+        }
+        element.classList.add("is-editable");
+        element.setAttribute("spellcheck", "false");
+        element.setAttribute("title", "Kliknij, aby edytować");
+      } else {
+        element.removeAttribute("contenteditable");
+        element.classList.remove("is-editable");
+        element.removeAttribute("spellcheck");
+        element.removeAttribute("title");
+      }
+    });
+  }
+
   /* ---------------- token + GitHub ---------------- */
 
   function getToken() {
@@ -190,8 +357,14 @@
     return btoa(binary);
   }
 
-  async function ghGetFile(token) {
-    const response = await fetch(GITHUB.api + "?ref=" + GITHUB.branch + "&t=" + Date.now(), {
+  /* Dwa pliki w repozytorium: zadania w data.json, teksty i osoby w content.json */
+  const FILES = {
+    data: { api: GITHUB.api, get: () => data },
+    content: { api: GITHUB.contentApi, get: () => content }
+  };
+
+  async function ghGetFile(token, api) {
+    const response = await fetch(api + "?ref=" + GITHUB.branch + "&t=" + Date.now(), {
       headers: ghHeaders(token),
       cache: "no-store"
     });
@@ -204,16 +377,17 @@
     return { sha: json.sha };
   }
 
-  async function ghWrite(labels, token) {
+  async function ghWrite(kind, labels, token) {
+    const file = FILES[kind];
     const message = "Mentor Café: " + labels.join(", ");
-    const content = toBase64(JSON.stringify(data, null, 2) + "\n");
+    const encoded = toBase64(JSON.stringify(file.get(), null, 2) + "\n");
 
     for (let attempt = 0; attempt < 2; attempt++) {
-      const head = await ghGetFile(token);
-      const body = { message: message, content: content, branch: GITHUB.branch };
+      const head = await ghGetFile(token, file.api);
+      const body = { message: message, content: encoded, branch: GITHUB.branch };
       if (head && head.sha) body.sha = head.sha;
 
-      const response = await fetch(GITHUB.api, {
+      const response = await fetch(file.api, {
         method: "PUT",
         headers: ghHeaders(token),
         body: JSON.stringify(body)
@@ -233,9 +407,11 @@
     throw new Error("konflikt wersji pliku — spróbuj jeszcze raz");
   }
 
-  const pendingLabels = new Set();
+  const pendingLabels = { data: new Set(), content: new Set() };
   let pushTimer = null;
   let pushBusy = false;
+
+  const hasPending = () => pendingLabels.data.size > 0 || pendingLabels.content.size > 0;
 
   function timeNow() {
     return new Date().toLocaleTimeString("pl-PL", { hour: "2-digit", minute: "2-digit" });
@@ -248,10 +424,11 @@
     element.textContent = text;
   }
 
-  function queuePush(label) {
+  /* Zmiany zbierają się w paczkę i lecą na GitHub dopiero po PUSH_DELAY_MS od ostatniej. */
+  function queuePush(kind, label) {
     if (!admin) return;
 
-    if (label) pendingLabels.add(label);
+    if (label) pendingLabels[kind].add(label);
 
     if (!getToken()) {
       setSync("warn", "Brak tokenu — zmiany tylko w tej przeglądarce");
@@ -264,33 +441,53 @@
   }
 
   async function flushPush() {
-    if (pushBusy || pendingLabels.size === 0) return;
+    if (pushBusy) return;
+    clearTimeout(pushTimer);
+    if (!hasPending()) return;
 
     const token = getToken();
     if (!token) return;
 
-    const labels = Array.from(pendingLabels);
-    pendingLabels.clear();
+    const kinds = ["data", "content"].filter((kind) => pendingLabels[kind].size > 0);
     pushBusy = true;
 
     try {
-      await ghWrite(labels, token);
+      for (const kind of kinds) {
+        const labels = Array.from(pendingLabels[kind]);
+        pendingLabels[kind].clear();
+        try {
+          await ghWrite(kind, labels, token);
+        } catch (error) {
+          labels.forEach((label) => pendingLabels[kind].add(label));
+          throw error;
+        }
+      }
       setSync("ok", "Na GitHubie · " + timeNow());
-      toast("Zapisane na GitHubie — wszyscy zobaczą zmianę w ciągu minuty");
+      toast("Zapisane na GitHubie. Wszyscy zobaczą zmianę w ciągu minuty.");
     } catch (error) {
-      labels.forEach((label) => pendingLabels.add(label));
       setSync("error", "Błąd zapisu: " + error.message);
       toast("GitHub nie przyjął zapisu: " + error.message);
     } finally {
       pushBusy = false;
+      if (hasPending() && getToken()) {
+        clearTimeout(pushTimer);
+        pushTimer = setTimeout(flushPush, PUSH_DELAY_MS);
+      }
     }
   }
 
-  /* Zapis lokalny + natychmiastowa wysyłka na GitHub */
+  /* Zapis danych lokalnie + wysyłka data.json na GitHub po chwili */
   function commit(label) {
     data.updatedAt = new Date().toISOString();
     saveLocal();
-    queuePush(label);
+    queuePush("data", label);
+  }
+
+  /* Zapis treści lokalnie + wysyłka content.json na GitHub po chwili */
+  function commitContent(label) {
+    content.updatedAt = new Date().toISOString();
+    saveContentLocal();
+    queuePush("content", label || "edycja treści");
   }
 
   /* ---------------- pomocnicze ---------------- */
@@ -299,7 +496,7 @@
   const levelSrc = (level) => (level ? LEVELS[level - 1].file : UNKNOWN_LEVEL_ICON);
   const levelLabel = (level) => (level ? LEVELS[level - 1].label : "poziom nieznany");
 
-  const editorCount = () => ROSTER.filter((person) => person.role === "editor").length;
+  const editorCount = () => content.people.filter((person) => person.role === "editor").length;
 
   let toastTimer = null;
 
@@ -324,14 +521,17 @@
     const percent = total ? Math.round((done / total) * 100) : 0;
 
     const items = [
-      { label: "Zadania", value: total },
-      { label: "Zaliczone", value: done },
-      { label: "Edytorzy", value: editorCount() },
-      { label: "Postęp", value: percent + "%" }
+      { key: "statTasks", value: total },
+      { key: "statDone", value: done },
+      { key: "statEditors", value: editorCount() },
+      { key: "statProgress", value: percent + "%" }
     ];
 
     $("#heroStats").innerHTML = items
-      .map((item) => '<div class="stat"><strong>' + esc(item.value) + "</strong><span>" + esc(item.label) + "</span></div>")
+      .map((item) =>
+        '<div class="stat"><strong>' + esc(item.value) + '</strong>' +
+          '<span data-edit="' + item.key + '">' + esc(T(item.key)) + "</span></div>"
+      )
       .join("");
   }
 
@@ -347,10 +547,14 @@
 
   /* ---------------- render: osoby ---------------- */
 
-  function personChip(person) {
+  function personChip(person, index) {
     const level = levelOf(person.nick);
     const own = data.tasks.filter((task) => task.assignee === person.nick);
     const done = own.filter((task) => task.done).length;
+
+    const nameControl = admin
+      ? '<strong data-edit-person="' + index + '" data-orig="' + esc(person.nick) + '">' + esc(person.nick) + "</strong>"
+      : "<strong>" + esc(person.nick) + "</strong>";
 
     const levelControl = admin
       ? '<select class="chip-level" data-act="level" data-nick="' + esc(person.nick) + '" aria-label="Poziom ' + esc(person.nick) + '">' +
@@ -361,24 +565,44 @@
         "</select>"
       : "<span>" + esc(levelLabel(level)) + " · " + done + "/" + own.length + " zadań</span>";
 
+    const adminControls = admin
+      ? '<span class="person-controls">' +
+          levelControl +
+          '<select class="chip-level" data-act="role" data-index="' + index + '" aria-label="Rola ' + esc(person.nick) + '">' +
+            '<option value="mentor"' + (person.role === "mentor" ? " selected" : "") + ">mentor</option>" +
+            '<option value="editor"' + (person.role === "editor" ? " selected" : "") + ">edytor</option>" +
+          "</select>" +
+          '<button class="icon-btn person-del" type="button" data-act="del-person" data-index="' + index + '" title="Usuń osobę" aria-label="Usuń osobę">✕</button>' +
+        "</span>"
+      : levelControl;
+
     return (
       '<div class="person' + (person.role === "mentor" ? " is-mentor" : "") + '">' +
         '<img class="person-ava" src="' + levelSrc(level) + '" alt="' + esc(levelLabel(level)) + '" width="42" height="42" loading="lazy" />' +
-        '<div class="person-meta"><strong>' + esc(person.nick) + "</strong>" + levelControl + "</div>" +
+        '<div class="person-meta">' + nameControl + adminControls + "</div>" +
         '<a class="person-link" href="' + esc(WAZE_PROFILE + encodeURIComponent(person.nick)) + '" target="_blank" rel="noopener noreferrer" title="Profil Waze: ' + esc(person.nick) + '">↗</a>' +
       "</div>"
     );
   }
 
   function renderPeople() {
-    const mentors = ROSTER.filter((person) => person.role === "mentor");
-    const editors = ROSTER.filter((person) => person.role === "editor");
+    const mentors = [];
+    const editors = [];
 
-    $("#mentorList").innerHTML = mentors.map(personChip).join("");
-    $("#editorList").innerHTML = editors.map(personChip).join("");
+    content.people.forEach((person, index) => {
+      (person.role === "mentor" ? mentors : editors).push([person, index]);
+    });
+
+    $("#mentorList").innerHTML = mentors.map(([person, index]) => personChip(person, index)).join("");
+    $("#editorList").innerHTML = editors.map(([person, index]) => personChip(person, index)).join("");
 
     const assigned = data.tasks.filter((task) => task.assignee).length;
-    $("#mentorSummary").textContent = mentors.map((person) => person.nick).join(" i ") + " prowadzą spotkanie.";
+    const mentorNames = mentors.map(([person]) => person.nick);
+    $("#mentorSummary").textContent = mentorNames.length === 0
+      ? "Brak mentorów."
+      : mentorNames.length === 1
+        ? mentorNames[0] + " prowadzi spotkanie."
+        : mentorNames.join(" i ") + " prowadzą spotkanie.";
 
     const done = data.tasks.filter((task) => task.done).length;
     $("#editorSummary").textContent =
@@ -433,7 +657,7 @@
   }
 
   function editRow(task) {
-    const options = ROSTER.map(
+    const options = content.people.map(
       (person) =>
         '<option value="' + esc(person.nick) + '"' + (person.nick === task.assignee ? " selected" : "") + ">" +
           esc(person.nick) + (person.role === "mentor" ? " (mentor)" : "") +
@@ -479,8 +703,6 @@
     $("#progressLabel").textContent = percent + "%";
     $("#emptyState").hidden = rows.length > 0;
 
-    $("#tasksTitle").textContent = admin ? "Zadania do wykonania" : "Zadania";
-
     $("#tasksSummary").innerHTML = total
       ? "<strong>" + done + "</strong> z <strong>" + total + "</strong> zadań zaliczonych" +
         (query.trim() ? " · filtr: " + rows.length : "")
@@ -491,14 +713,68 @@
       : "Brak zadań.";
   }
 
+  /* ---------------- render: materiały do pobrania ---------------- */
+
+  function downloadUrl(value) {
+    const text = String(value || "").trim();
+    if (!text) return "";
+    if (/^https?:\/\//i.test(text)) return text;
+    if (/^[\w-]+(\.[\w-]+)+(\/.*)?$/i.test(text)) return "https://" + text;
+    return text;
+  }
+
+  const safeDownloadUrl = (value) => (/^https?:\/\//i.test(downloadUrl(value)) ? downloadUrl(value) : "");
+
+  const DOWNLOAD_ICON =
+    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7.5 10.5 12 15l4.5-4.5M5 19.5h14" /></svg>';
+
+  function downloadViewTile(item) {
+    const url = safeDownloadUrl(item.url);
+    const title = esc(item.title || DOWNLOAD_DEFAULT_TITLE);
+    const inner =
+      '<span class="download-ico">' + DOWNLOAD_ICON + "</span>" +
+      '<strong class="download-title">' + title + "</strong>" +
+      (url
+        ? '<span class="download-go">Pobierz <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16 16 8M9 8h7v7" /></svg></span>'
+        : "");
+
+    return url
+      ? '<a class="download-tile" href="' + esc(url) + '" target="_blank" rel="noopener noreferrer" title="' + title + '">' + inner + "</a>"
+      : '<div class="download-tile is-empty" title="' + title + '">' + inner + "</div>";
+  }
+
+  function downloadAdminTile(item) {
+    return (
+      '<div class="download-tile is-admin">' +
+        '<span class="download-ico">' + DOWNLOAD_ICON + "</span>" +
+        '<button class="icon-btn download-del" type="button" data-act="del-download" data-id="' + esc(item.id) + '" title="Usuń materiał" aria-label="Usuń materiał">✕</button>' +
+        '<input class="download-input" type="text" maxlength="' + DOWNLOAD_TITLE_MAX + '" data-act="dl-title" data-id="' + esc(item.id) + '" value="' + esc(item.title) + '" placeholder="Tytuł (max ' + DOWNLOAD_TITLE_MAX + ' znaków)" aria-label="Tytuł materiału" />' +
+        '<input class="download-input" type="text" inputmode="url" data-act="dl-url" data-id="' + esc(item.id) + '" value="' + esc(item.url) + '" placeholder="https://…" spellcheck="false" aria-label="Link do materiału" />' +
+      "</div>"
+    );
+  }
+
+  function renderDownloads() {
+    const section = $("#downloads");
+    const grid = $("#downloadsGrid");
+    if (!section || !grid) return;
+
+    const items = content.downloads || [];
+    section.hidden = items.length === 0;
+    grid.innerHTML = items.map(admin ? downloadAdminTile : downloadViewTile).join("");
+  }
+
   /* ---------------- render zbiorczy ---------------- */
 
   function renderAll() {
     document.body.classList.toggle("is-admin", admin);
+    applyContent();
     renderHeroStats();
     renderLevelsLegend();
     renderPeople();
     renderTable();
+    renderDownloads();
+    applyEditability();
   }
 
   /* ---------------- tryb admina ---------------- */
@@ -527,31 +803,23 @@
   function logout() {
     sessionStorage.removeItem(TOKEN_KEY);
     data = readStore() || data;
+    content = readContentStore() || content;
+    applyContent();
     setAdmin(false);
-    toast("Wylogowano — tryb tylko do odczytu");
+    toast("Wylogowano. Tryb tylko do odczytu.");
   }
 
   function openLogin() {
+    const input = $("#loginLink");
+    input.value = "";
+    $("#loginError").hidden = true;
+    $("#loginSubmit").disabled = false;
+    $("#loginSubmit").textContent = "Połącz";
     $("#loginModal").hidden = false;
-    resetOtp(false);
-    setTimeout(() => {
-      const first = otpCells()[0];
-      if (first) first.focus();
-    }, 80);
+    setTimeout(() => input.focus(), 80);
   }
 
   const closeLogin = () => { $("#loginModal").hidden = true; };
-
-  function openToken() {
-    const input = $("#tokenInput");
-    input.value = getToken();
-    $("#tokenRemember").checked = true;
-    $("#tokenError").hidden = true;
-    $("#tokenModal").hidden = false;
-    setTimeout(() => input.focus(), 60);
-  }
-
-  const closeToken = () => { $("#tokenModal").hidden = true; };
 
   /* ---------------- potwierdzanie usunięcia ---------------- */
 
@@ -588,8 +856,6 @@
     else openLogin();
   });
 
-  $("#logoutBtn").addEventListener("click", logout);
-
   /* przełącznik: linki widoczne dla wszystkich czy tylko dla admina */
   $("#showLinksToggle").addEventListener("change", (event) => {
     data.showLinks = event.target.checked;
@@ -603,163 +869,170 @@
     );
   });
 
-  /* ---------------- logowanie: 4 cyfry, sprawdzanie od razu ---------------- */
+  /* ---------------- logowanie: link GitHub z kluczem, sprawdzanie połączenia ---------------- */
 
-  const otpCells = () => Array.from(document.querySelectorAll("#otpInputs .otp-cell"));
-  const otpValue = () => otpCells().map((cell) => cell.value).join("");
-  const setOtpState = (state) => { $("#otpInputs").dataset.state = state; };
+  /* Klucza nie ma nigdzie w kodzie. Link ma postać:
+     https://<klucz>@github.com/miodeq-ofc/waze-addons/blob/main/mentorcafe/data.json
+     albo wystarczy sam klucz github_pat_… */
+  function keyFromLink(raw) {
+    const text = String(raw || "").trim();
+    if (!text) return "";
+    if (/^(github_pat_|ghp_|gho_|ghu_|ghs_|ghr_)/.test(text)) return text;
 
-  function resetOtp(focus) {
-    otpCells().forEach((cell) => {
-      cell.value = "";
-      cell.classList.remove("filled");
-    });
-    setOtpState("idle");
-    $("#loginError").hidden = true;
-    if (focus) {
-      const first = otpCells()[0];
-      if (first) first.focus();
+    let url;
+    try {
+      url = new URL(text);
+    } catch (error) {
+      return "";
     }
+
+    const host = url.hostname.toLowerCase();
+    if (host !== "github.com" && host !== "api.github.com") return "";
+
+    const queryKey = url.searchParams.get("token") || "";
+    return decodeURIComponent(url.password || url.username || queryKey);
   }
 
-  function failOtp() {
-    setOtpState("error");
-    $("#loginError").hidden = false;
-    const form = $("#loginForm");
-    form.classList.remove("shake");
-    void form.offsetWidth;
-    form.classList.add("shake");
-    setTimeout(() => resetOtp(true), 420);
+  /* Sprawdza połączenie: klucz musi istnieć, widzieć plik i mieć prawo zapisu do repo */
+  async function verifyGitHubAccess(token) {
+    const repoResponse = await fetch("https://api.github.com/repos/" + GITHUB.owner + "/" + GITHUB.repo, {
+      headers: ghHeaders(token),
+      cache: "no-store"
+    });
+
+    if (repoResponse.status === 401) throw new Error("GitHub odrzucił klucz");
+    if (!repoResponse.ok) throw new Error("GitHub odpowiedział " + repoResponse.status);
+
+    const repo = await repoResponse.json();
+    if (repo.permissions && repo.permissions.push !== true) {
+      throw new Error("klucz nie ma prawa zapisu do repozytorium");
+    }
+
+    const head = await ghGetFile(token, GITHUB.api);
+    if (!head) throw new Error("nie znaleziono data.json w repozytorium");
   }
 
-  function submitLogin() {
-    if (otpValue().length < otpCells().length) return;
+  async function submitLogin() {
+    const input = $("#loginLink");
+    const error = $("#loginError");
+    const button = $("#loginSubmit");
+    error.hidden = true;
 
-    if (otpValue() !== ADMIN_PASSWORD) {
-      failOtp();
+    const token = keyFromLink(input.value);
+    if (!token) {
+      error.textContent = "To nie jest link GitHub z kluczem. Sprawdź link i spróbuj ponownie.";
+      error.hidden = false;
+      input.focus();
       return;
     }
 
-    resetOtp(false);
+    button.disabled = true;
+    button.textContent = "Łączę z GitHub…";
+
+    try {
+      await verifyGitHubAccess(token);
+    } catch (failure) {
+      error.textContent = "Brak połączenia z GitHub: " + failure.message + ".";
+      error.hidden = false;
+      button.disabled = false;
+      button.textContent = "Połącz";
+      return;
+    }
+
+    storeToken(token, true);
     closeLogin();
     setAdmin(true);
-    toast("Zalogowano — zmiany zapisują się od razu na GitHub");
-    if (!getToken()) openToken();
+    toast("Połączono z GitHub. Tryb admina włączony.");
   }
-
-  $("#otpInputs").addEventListener("input", (event) => {
-    const cell = event.target.closest(".otp-cell");
-    if (!cell) return;
-
-    cell.value = cell.value.replace(/\D/g, "").slice(-1);
-    cell.classList.toggle("filled", Boolean(cell.value));
-    $("#loginError").hidden = true;
-    if (cell.value) setOtpState("idle");
-    if (!cell.value) return;
-
-    const cells = otpCells();
-    const index = cells.indexOf(cell);
-
-    if (otpValue().length === cells.length) submitLogin();
-    else if (index < cells.length - 1) cells[index + 1].focus();
-  });
-
-  $("#otpInputs").addEventListener("keydown", (event) => {
-    const cell = event.target.closest(".otp-cell");
-    if (!cell) return;
-
-    const cells = otpCells();
-    const index = cells.indexOf(cell);
-
-    if (event.key === "Backspace" && !cell.value && index > 0) {
-      event.preventDefault();
-      const previous = cells[index - 1];
-      previous.value = "";
-      previous.classList.remove("filled");
-      previous.focus();
-    } else if (event.key === "ArrowLeft" && index > 0) {
-      event.preventDefault();
-      cells[index - 1].focus();
-    } else if (event.key === "ArrowRight" && index < cells.length - 1) {
-      event.preventDefault();
-      cells[index + 1].focus();
-    }
-  });
-
-  $("#otpInputs").addEventListener("paste", (event) => {
-    const raw = (event.clipboardData || window.clipboardData).getData("text") || "";
-    const digits = raw.replace(/\D/g, "").slice(0, 4);
-    if (!digits) return;
-
-    event.preventDefault();
-    const cells = otpCells();
-    cells.forEach((cell, index) => {
-      cell.value = digits[index] || "";
-      cell.classList.toggle("filled", Boolean(cell.value));
-    });
-
-    if (digits.length === cells.length) submitLogin();
-    else cells[Math.min(digits.length, cells.length - 1)].focus();
-  });
 
   $("#loginForm").addEventListener("submit", (event) => {
     event.preventDefault();
     submitLogin();
   });
 
-  $("#tokenBtn").addEventListener("click", openToken);
+  /* ---------------- zmiana mapy (iframe) w trybie admina ---------------- */
 
-  $("#tokenForm").addEventListener("submit", async (event) => {
+  function openMapModal() {
+    const input = $("#mapSrcInput");
+    input.value = T("mapEmbed");
+    $("#mapError").hidden = true;
+    $("#mapModal").hidden = false;
+    setTimeout(() => input.focus(), 60);
+  }
+
+  const closeMapModal = () => { $("#mapModal").hidden = true; };
+
+  $("#mapEditBtn").addEventListener("click", () => {
+    if (admin) openMapModal();
+  });
+
+  $("#mapForm").addEventListener("submit", (event) => {
     event.preventDefault();
+    if (!admin) return;
 
-    const input = $("#tokenInput");
-    const error = $("#tokenError");
-    const token = input.value.trim();
+    const input = $("#mapSrcInput");
+    const error = $("#mapError");
+    const value = input.value.trim();
     error.hidden = true;
 
-    if (!token) {
-      storeToken("", false);
-      closeToken();
-      setSync("warn", "Brak tokenu — zmiany tylko w tej przeglądarce");
+    if (!value) {
+      error.textContent = "Wklej link do mapy.";
+      error.hidden = false;
       return;
     }
-
-    try {
-      await ghGetFile(token);
-    } catch (failure) {
-      error.textContent = "GitHub odrzucił token: " + failure.message + ". Sprawdź, czy ma Contents: Read and write dla miodeq-ofc/waze-addons.";
+    if (!/^https:\/\//i.test(value)) {
+      error.textContent = "Link musi zaczynać się od https://";
       error.hidden = false;
       return;
     }
 
-    storeToken(token, $("#tokenRemember").checked);
-    closeToken();
-    setSync("idle", "Gotowe do zapisu");
-    toast("Token zapisany — zmiany idą prosto na GitHub");
+    content.texts.mapEmbed = value;
+    applyContent();
+    commitContent("zmiana mapy");
+    closeMapModal();
+    toast("Mapa zmieniona. Zapisuję na GitHubie.");
   });
 
   document.addEventListener("click", (event) => {
     if (event.target.closest("[data-close]")) closeLogin();
-    if (event.target.closest("[data-close-token]")) closeToken();
+    if (event.target.closest("[data-close-map]")) closeMapModal();
   });
 
   document.addEventListener("keydown", (event) => {
     if (event.key !== "Escape") return;
+    if (!$("#mapModal").hidden) closeMapModal();
     if (!$("#loginModal").hidden) closeLogin();
-    if (!$("#tokenModal").hidden) closeToken();
   });
 
-  /* Zadania żyją tylko w data.json — „odśwież” pobiera je stamtąd ponownie */
-  $("#resetBtn").addEventListener("click", async () => {
-    const remote = await readRepoData();
-    if (!remote) {
-      toast("Nie udało się pobrać data.json — spróbuj za chwilę");
+  /* „Zapisz teraz” wysyła od razu wszystko, co czeka na wysłanie */
+  $("#saveNowBtn").addEventListener("click", async () => {
+    if (!admin) return;
+    if (!getToken()) {
+      setSync("warn", "Brak tokenu — zmiany tylko w tej przeglądarce");
+      toast("Brak tokenu GitHub. Zaloguj się ponownie linkiem z kluczem.");
       return;
     }
-    data = remote;
-    saveLocal();
+    if (!hasPending()) {
+      toast("Wszystko jest już zapisane na GitHubie.");
+      return;
+    }
+    setSync("busy", "Zapisuję na GitHub…");
+    await flushPush();
+  });
+
+  /* Nowa osoba w content.json. Nick zmieniasz potem klikając go na liście. */
+  $("#addPersonBtn").addEventListener("click", () => {
+    if (!admin) return;
+    let number = content.people.length + 1;
+    let nick = "nowy" + number;
+    while (content.people.some((person) => person.nick.toLowerCase() === nick.toLowerCase())) {
+      number += 1;
+      nick = "nowy" + number;
+    }
+    content.people.push({ nick: nick, role: "editor" });
+    commitContent("dodano osobę");
     renderAll();
-    toast("Wczytano zadania prosto z data.json");
+    toast("Dodano osobę. Kliknij jej nick na liście, aby go zmienić.");
   });
 
   $("#addTaskBtn").addEventListener("click", () => {
@@ -775,24 +1048,278 @@
     }
   });
 
+  /* ---------------- materiały do pobrania: dodawanie, edycja, usuwanie ---------------- */
+
+  $("#addMaterialBtn").addEventListener("click", () => {
+    if (!admin) return;
+    const item = { id: uid("d"), title: DOWNLOAD_DEFAULT_TITLE, url: "" };
+    content.downloads.push(item);
+    commitContent("dodano materiał");
+    renderAll();
+
+    const input = $('#downloadsGrid [data-act="dl-title"][data-id="' + item.id + '"]');
+    if (input) {
+      input.focus();
+      input.select();
+      input.scrollIntoView({ block: "center", behavior: "smooth" });
+    }
+    toast("Dodano materiał. Wpisz tytuł (max 35 znaków) i link.");
+  });
+
+  $("#downloadsGrid").addEventListener("input", (event) => {
+    if (!admin) return;
+    const field = event.target.closest("[data-act]");
+    if (!field) return;
+    const item = (content.downloads || []).find((entry) => entry.id === field.dataset.id);
+    if (!item) return;
+
+    if (field.dataset.act === "dl-title") {
+      const value = field.value.slice(0, DOWNLOAD_TITLE_MAX);
+      if (field.value !== value) field.value = value;
+      item.title = value;
+      commitContent("edycja tytułu materiału");
+    } else if (field.dataset.act === "dl-url") {
+      item.url = field.value.trim();
+      commitContent("edycja linku materiału");
+    }
+  });
+
+  $("#downloadsGrid").addEventListener("change", (event) => {
+    if (!admin) return;
+    const field = event.target.closest("[data-act]");
+    if (!field) return;
+    const item = (content.downloads || []).find((entry) => entry.id === field.dataset.id);
+    if (!item) return;
+
+    if (field.dataset.act === "dl-title") {
+      const value = field.value.replace(/\s+/g, " ").trim().slice(0, DOWNLOAD_TITLE_MAX) || DOWNLOAD_DEFAULT_TITLE;
+      if (item.title !== value) {
+        item.title = value;
+        commitContent("edycja tytułu materiału");
+      }
+      renderDownloads();
+      return;
+    }
+
+    if (field.dataset.act === "dl-url") {
+      const value = downloadUrl(field.value);
+      if (item.url !== value) {
+        item.url = value;
+        commitContent("edycja linku materiału");
+      }
+      if (value && !safeDownloadUrl(value)) {
+        toast("Link musi zaczynać się od https:// lub http://");
+      }
+      renderDownloads();
+    }
+  });
+
+  $("#downloadsGrid").addEventListener("click", async (event) => {
+    if (!admin) return;
+    const button = event.target.closest('[data-act="del-download"]');
+    if (!button) return;
+    const item = (content.downloads || []).find((entry) => entry.id === button.dataset.id);
+    if (!item) return;
+
+    const confirmed = await askConfirm(
+      "Usunąć materiał?",
+      "„" + (item.title || DOWNLOAD_DEFAULT_TITLE) + "” zniknie z kafelków. Tej operacji nie da się cofnąć.",
+      "Tak, usuń"
+    );
+    if (!confirmed) return;
+
+    content.downloads = content.downloads.filter((entry) => entry.id !== item.id);
+    commitContent("usunięto materiał");
+    renderAll();
+    toast("Usunięto materiał.");
+  });
+
   /* ---------------- zdarzenia: osoby ---------------- */
 
   function bindPeople(container) {
     container.addEventListener("change", (event) => {
-      const field = event.target.closest('[data-act="level"]');
-      if (!field || !admin) return;
+      if (!admin) return;
 
-      const person = personByNick(field.dataset.nick);
+      const levelField = event.target.closest('[data-act="level"]');
+      if (levelField) {
+        const person = personByNick(levelField.dataset.nick);
+        if (!person) return;
+
+        data.levels[person.nick] = validLevel(levelField.value);
+        commit("zmieniono poziom " + person.nick);
+        renderAll();
+        return;
+      }
+
+      const roleField = event.target.closest('[data-act="role"]');
+      if (roleField) {
+        const person = content.people[Number(roleField.dataset.index)];
+        if (!person) return;
+
+        person.role = roleField.value === "mentor" ? "mentor" : "editor";
+        commitContent("zmieniono rolę " + person.nick);
+        renderAll();
+      }
+    });
+
+    container.addEventListener("click", async (event) => {
+      if (!admin) return;
+
+      const button = event.target.closest('[data-act="del-person"]');
+      if (!button) return;
+
+      const index = Number(button.dataset.index);
+      const person = content.people[index];
       if (!person) return;
 
-      data.levels[person.nick] = validLevel(field.value);
-      commit("zmieniono poziom " + person.nick);
+      const confirmed = await askConfirm(
+        "Usunąć osobę?",
+        person.nick + " zniknie z listy uczestników. Zadania przypisane do tej osoby zostaną odpięte.",
+        "Tak, usuń"
+      );
+      if (!confirmed) return;
+
+      content.people.splice(index, 1);
+      if (data.levels) delete data.levels[person.nick];
+      let touched = false;
+      data.tasks.forEach((task) => {
+        if (task.assignee === person.nick) { task.assignee = ""; touched = true; }
+        if (task.doneBy === person.nick) { task.doneBy = ""; touched = true; }
+      });
+      if (touched) {
+        data.updatedAt = new Date().toISOString();
+        saveLocal();
+        queuePush("data", "odpięto osobę");
+      }
+      commitContent("usunięto osobę");
       renderAll();
+      toast("Usunięto osobę.");
     });
   }
 
   bindPeople($("#mentorList"));
   bindPeople($("#editorList"));
+
+  /* ---------------- edycja treści i osób na żywo (tylko admin) ---------------- */
+
+  const editableText = (element) => element.textContent.replace(/\s+/g, " ");
+
+  let refreshTimer = null;
+
+  /* Po zmianie nicku odśwież tabelę i podsumowania, ale poczekaj, aż skończysz pisać. */
+  function refreshAfterRename() {
+    clearTimeout(refreshTimer);
+    refreshTimer = setTimeout(() => {
+      const active = document.activeElement;
+      if (active && active.isContentEditable) {
+        refreshAfterRename();
+        return;
+      }
+      renderAll();
+    }, 180);
+  }
+
+  document.addEventListener("input", (event) => {
+    if (!admin || !event.target.closest) return;
+
+    const personEl = event.target.closest("[data-edit-person]");
+    if (personEl) {
+      const person = content.people[Number(personEl.dataset.editPerson)];
+      if (!person) return;
+      const nick = editableText(personEl).trim().slice(0, 32);
+      if (!nick) return;
+      person.nick = nick;
+      commitContent("zmieniono osobę");
+      return;
+    }
+
+    const textEl = event.target.closest("[data-edit]");
+    if (!textEl) return;
+    const key = textEl.dataset.edit;
+    if (!Object.prototype.hasOwnProperty.call(content.texts, key)) return;
+
+    const value = editableText(textEl);
+    if (content.texts[key] === value) return;
+
+    content.texts[key] = value;
+    applyContent();
+    commitContent("edycja treści");
+  });
+
+  document.addEventListener("focusout", (event) => {
+    const target = event.target;
+    if (!admin || !target || !target.closest) return;
+
+    const personEl = target.closest("[data-edit-person]");
+    if (personEl) {
+      const index = Number(personEl.dataset.editPerson);
+      const person = content.people[index];
+      if (!person) return;
+
+      const orig = personEl.dataset.orig || person.nick;
+      const value = editableText(personEl).trim().slice(0, 32) || orig;
+      personEl.textContent = value;
+
+      if (person.nick !== value) {
+        person.nick = value;
+        commitContent("zmieniono osobę");
+      }
+
+      if (orig && orig !== value) {
+        if (data.levels && Object.prototype.hasOwnProperty.call(data.levels, orig)) {
+          data.levels[value] = data.levels[orig];
+          delete data.levels[orig];
+        }
+        let touched = false;
+        data.tasks.forEach((task) => {
+          if (task.assignee === orig) { task.assignee = value; touched = true; }
+          if (task.doneBy === orig) { task.doneBy = value; touched = true; }
+        });
+        personEl.dataset.orig = value;
+        if (touched) {
+          data.updatedAt = new Date().toISOString();
+          saveLocal();
+          queuePush("data", "zmieniono nick");
+        }
+        refreshAfterRename();
+      }
+      return;
+    }
+
+    const textEl = target.closest("[data-edit]");
+    if (!textEl) return;
+    const key = textEl.dataset.edit;
+    if (!Object.prototype.hasOwnProperty.call(content.texts, key)) return;
+
+    const value = editableText(textEl).trim();
+    if (!value) {
+      textEl.textContent = content.texts[key];
+      return;
+    }
+    textEl.textContent = value;
+    if (content.texts[key] !== value) {
+      content.texts[key] = value;
+      applyContent();
+      commitContent("edycja treści");
+    }
+  });
+
+  /* Enter kończy edycję tekstu zamiast wstawiać nową linię */
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "Enter" || !admin || !event.target.closest) return;
+    const editable = event.target.closest("[data-edit], [data-edit-person]");
+    if (!editable) return;
+    event.preventDefault();
+    editable.blur();
+  });
+
+  /* W trybie admina klik w edytowalny tekst w linku nie przenosi na górę strony */
+  document.addEventListener("click", (event) => {
+    if (!admin || !event.target.closest) return;
+    if (!event.target.closest("[data-edit], [data-edit-person]")) return;
+    const link = event.target.closest("a");
+    if (link) event.preventDefault();
+  }, true);
 
   /* ---------------- zdarzenia: tabela ---------------- */
 
@@ -864,24 +1391,36 @@
     renderTable();
   });
 
-  /* ---------------- odświeżanie z data.json (co 60 s) ---------------- */
+  /* ---------------- odświeżanie z GitHuba (co 10 s) ---------------- */
 
-  /* Odświeżanie tylko danych tabeli — strona się nie przeładowuje */
+  /* Odświeżanie strony bez przeładowania: najpierw content.json, potem data.json */
   async function pollRemote() {
-    if (pushBusy || pendingLabels.size > 0) return;
+    if (pushBusy || hasPending()) return;
+
+    let changed = false;
+
+    const remoteContent = await readRepoContent();
+    if (remoteContent) {
+      const localNewer = content.updatedAt && (!remoteContent.updatedAt || content.updatedAt > remoteContent.updatedAt);
+      if (!localNewer && JSON.stringify(remoteContent) !== JSON.stringify(content)) {
+        content = remoteContent;
+        saveContentLocal();
+        applyContent();
+        changed = true;
+      }
+    }
 
     const remote = await readRepoData();
-    if (!remote) return;
+    if (remote) {
+      const localNewer = data.updatedAt && (!remote.updatedAt || data.updatedAt > remote.updatedAt);
+      if (!localNewer && JSON.stringify(remote) !== JSON.stringify(data)) {
+        data = remote;
+        saveLocal();
+        changed = true;
+      }
+    }
 
-    /* nie nadpisuj świeższych zmian lokalnych, które dopiero lecą na GitHub */
-    if (remote.updatedAt && data.updatedAt && remote.updatedAt < data.updatedAt) return;
-
-    /* porównanie treści: działa też, gdy znacznik czasu się nie zmienił */
-    if (JSON.stringify(remote) === JSON.stringify(data)) return;
-
-    data = remote;
-    saveLocal();
-    renderAll();
+    if (changed) renderAll();
   }
 
   setInterval(pollRemote, REFRESH_MS);
@@ -896,9 +1435,17 @@
   /* ---------------- start ---------------- */
 
   async function boot() {
-    const remote = await readRepoData();
+    /* content.json jest źródłem prawdy dla tekstów i osób; localStorage to podręczna kopia */
+    const remoteContent = await readRepoContent();
+    if (remoteContent) {
+      content = remoteContent;
+      saveContentLocal();
+    } else {
+      content = readContentStore() || normalizeContent(null);
+    }
+    applyContent();
 
-    /* data.json jest źródłem prawdy; localStorage to tylko podręczna kopia */
+    const remote = await readRepoData();
     if (remote) {
       data = remote;
       saveLocal();

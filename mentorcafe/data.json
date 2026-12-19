@@ -1,13 +1,239 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T20:31:44.257Z",
-  "showLinks": false,
+  "updatedAt": "2026-12-19T18:09:04.385Z",
+  "showLinks": true,
   "levels": {
     "Wcrhu": 6,
+    "Miodeq": 4,
     "rosmana06": 2,
     "squnxik": 3,
-    "tlewandster": 2,
-    "miodeq": 4
+    "tlewandster": 2
   },
-  "tasks": []
+  "tasks": [
+    {
+      "id": "t01",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.39688&lon=21.15189&zoomLevel=19&nodes=52490558",
+      "task": "2x Split, poprawa segmentów",
+      "assignee": "rosmana06",
+      "done": true,
+      "doneBy": "rosmana06",
+      "doneAt": "2026-12-19T09:55:03.462Z"
+    },
+    {
+      "id": "t02",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.39178&lon=21.14836&zoomLevel=20&nodes=112063976",
+      "task": "Split północ aż do kolejnego skrzyżowania",
+      "assignee": "Wcrhu",
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T08:35:16.182Z"
+    },
+    {
+      "id": "t03",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.41986&lon=21.16351&zoomLevel=20&segments=103599963",
+      "task": "Zawracanie do poprawy",
+      "assignee": "squnxik",
+      "done": true,
+      "doneBy": "squnxik",
+      "doneAt": "2026-12-19T09:42:33.949Z"
+    },
+    {
+      "id": "t04",
+      "link": "https://www.waze.com/pl/editor/?env=row&lat=51.38764&lon=21.14906&zoomLevel=19&nodes=125004222&tab=feature_editor",
+      "task": "Ścieżki się rozjeżdżają",
+      "assignee": "tlewandster",
+      "done": true,
+      "doneBy": "tlewandster",
+      "doneAt": "2026-12-19T09:32:41.474Z"
+    },
+    {
+      "id": "t05",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.37923&lon=21.12866&zoomLevel=20&nodes=112116318",
+      "task": "Skrzyżowanie typu H, do przeciągnięcia płn-płd",
+      "assignee": "rosmana06",
+      "done": true,
+      "doneBy": "rosmana06",
+      "doneAt": "2026-12-19T11:59:35.918Z"
+    },
+    {
+      "id": "t06",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.37310&lon=21.12645&zoomLevel=19&nodes=125112717",
+      "task": "Split, skrzyżowanie typu H",
+      "assignee": "squnxik",
+      "done": true,
+      "doneBy": "squnxik",
+      "doneAt": "2026-12-19T10:23:57.922Z"
+    },
+    {
+      "id": "t07",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.37504&lon=21.15632&zoomLevel=19&nodes=178779638",
+      "task": "Split, skrzyżowanie typu T",
+      "assignee": "tlewandster",
+      "done": true,
+      "doneBy": "tlewandster",
+      "doneAt": "2026-12-19T11:54:26.213Z"
+    },
+    {
+      "id": "t08",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.36825&lon=21.15679&zoomLevel=19&nodes=226628241",
+      "task": "Split, skrzyżowanie typu T",
+      "assignee": "tlewandster",
+      "done": true,
+      "doneBy": "tlewandster",
+      "doneAt": "2026-12-19T09:44:15.680Z"
+    },
+    {
+      "id": "t09",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.40303&lon=21.11707&zoomLevel=20&nodes=156659671",
+      "task": "Skrzyżowanie typu H, bypass",
+      "assignee": "tlewandster",
+      "done": true,
+      "doneBy": "tlewandster",
+      "doneAt": "2026-12-19T10:30:50.375Z"
+    },
+    {
+      "id": "t10",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.40566&lon=21.15111&zoomLevel=20&nodes=233443901",
+      "task": "Zawracanie",
+      "assignee": "squnxik",
+      "done": true,
+      "doneBy": "squnxik",
+      "doneAt": "2026-12-19T11:59:04.672Z"
+    },
+    {
+      "id": "t11",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.40571&lon=21.12036&zoomLevel=20&nodes=97098915",
+      "task": "Brakuje segmentu, przerobić na H",
+      "assignee": "tlewandster",
+      "done": true,
+      "doneBy": "tlewandster",
+      "doneAt": "2026-12-19T10:57:55.260Z"
+    },
+    {
+      "id": "t12",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.42583&lon=21.15849&zoomLevel=20&nodes=254909381",
+      "task": "Łatwy split",
+      "assignee": "rosmana06",
+      "done": false,
+      "doneBy": "",
+      "doneAt": ""
+    },
+    {
+      "id": "tmxc7nwde5tbh",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.40022&lon=21.16283&zoomLevel=19&nodes=148583183",
+      "task": "Czy wymagany jest bypass",
+      "assignee": "tlewandster",
+      "done": true,
+      "doneBy": "tlewandster",
+      "doneAt": "2026-12-19T10:37:22.515Z"
+    },
+    {
+      "id": "tmxc7qn97j99j",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.39795&lon=21.16160&zoomLevel=20&nodes=148583213",
+      "task": "Czy wymagany jest bypass",
+      "assignee": "squnxik",
+      "done": true,
+      "doneBy": "squnxik",
+      "doneAt": "2026-12-19T10:46:33.951Z"
+    },
+    {
+      "id": "tmxc7utvoxvn4",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.37933&lon=21.15403&zoomLevel=20&bigJunctions=6704",
+      "task": "Przerobienie JB na skrzyżowanie z kopertą",
+      "assignee": "tlewandster",
+      "done": true,
+      "doneBy": "tlewandster",
+      "doneAt": "2026-12-19T10:38:31.066Z"
+    },
+    {
+      "id": "tmxc7zc0tc2de",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.38121&lon=21.17700&zoomLevel=20&segments=119007734",
+      "task": "Typ drogi, czasami będzie prowadzić przez rondo",
+      "assignee": "Miodeq",
+      "done": true,
+      "doneBy": "Miodeq",
+      "doneAt": "2026-12-19T18:09:04.385Z"
+    },
+    {
+      "id": "tmxgiv6udl8js",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.38952&lon=21.13048&zoomLevel=19&nodes=111475164",
+      "task": "Dodanie wskazówek oraz APR",
+      "assignee": "Miodeq",
+      "done": true,
+      "doneBy": "Miodeq",
+      "doneAt": "2026-12-19T13:40:18.700Z"
+    },
+    {
+      "id": "tmxgiwx3z5vek",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.37911&lon=21.12890&zoomLevel=20&nodes=112116318",
+      "task": "APR",
+      "assignee": "Miodeq",
+      "done": true,
+      "doneBy": "Miodeq",
+      "doneAt": "2026-12-19T13:40:18.272Z"
+    },
+    {
+      "id": "tmxgiy1lz7ncg",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.37746&lon=21.13610&zoomLevel=19&bigJunctions=151781",
+      "task": "Wskazówki na JB",
+      "assignee": "Miodeq",
+      "done": true,
+      "doneBy": "Miodeq",
+      "doneAt": "2026-12-19T13:40:17.883Z"
+    },
+    {
+      "id": "tmxi04ob5s0dy",
+      "link": "https://waze.com/pl/editor?env=row&lat=53.77400&lon=20.49383&zoomLevel=19&segments=453442916",
+      "task": "Czy tutaj powinno być zagrożenie, ppr",
+      "assignee": "Miodeq",
+      "done": true,
+      "doneBy": "Miodeq",
+      "doneAt": "2026-12-19T13:40:17.508Z"
+    },
+    {
+      "id": "tmxqgw8v4h5d1",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.40947&lon=21.15027&zoomLevel=17&segments=405281094",
+      "task": "ograniczenia",
+      "assignee": "Wcrhu",
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T13:40:17.148Z"
+    },
+    {
+      "id": "tmxqhty3u68gn",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.37967&lon=21.17200&zoomLevel=19&segments=275440051",
+      "task": "ruting",
+      "assignee": "Wcrhu",
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T13:40:16.780Z"
+    },
+    {
+      "id": "tmxqhvjpbhxv6",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.38852&lon=21.02544&zoomLevel=17&segments=456779948",
+      "task": "ruting na rampach",
+      "assignee": "Wcrhu",
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T13:40:16.390Z"
+    },
+    {
+      "id": "tmxqi215af5cj",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.36638&lon=21.28816&zoomLevel=16&segments=283020740",
+      "task": "Grzmucin, granice",
+      "assignee": "Wcrhu",
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T13:40:15.972Z"
+    },
+    {
+      "id": "tmxqi5a5s0enl",
+      "link": "https://waze.com/pl/editor?env=row&lat=51.41970&lon=21.28431&zoomLevel=17&segments=467807068",
+      "task": "Berberysowa",
+      "assignee": "Wcrhu",
+      "done": true,
+      "doneBy": "Wcrhu",
+      "doneAt": "2026-12-19T13:40:15.521Z"
+    }
+  ]
 }

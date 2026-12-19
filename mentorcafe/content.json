@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-19T20:32:09.463Z",
+  "updatedAt": "",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -37,26 +37,11 @@
     "footerVersion": "Wersja 2026.9"
   },
   "people": [
-    {
-      "nick": "Wcrhu",
-      "role": "mentor"
-    },
-    {
-      "nick": "rosmana06",
-      "role": "editor"
-    },
-    {
-      "nick": "squnxik",
-      "role": "editor"
-    },
-    {
-      "nick": "tlewandster",
-      "role": "editor"
-    },
-    {
-      "nick": "Miodeq",
-      "role": "mentor"
-    }
+    { "nick": "Wcrhu", "role": "mentor" },
+    { "nick": "Miodeq", "role": "mentor" },
+    { "nick": "rosmana06", "role": "editor" },
+    { "nick": "squnxik", "role": "editor" },
+    { "nick": "tlewandster", "role": "editor" }
   ],
   "downloads": []
 }
