@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "",
+  "updatedAt": "2026-12-19T20:39:33.153Z",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -37,11 +37,32 @@
     "footerVersion": "Wersja 2026.9"
   },
   "people": [
-    { "nick": "Wcrhu", "role": "mentor" },
-    { "nick": "Miodeq", "role": "mentor" },
-    { "nick": "rosmana06", "role": "editor" },
-    { "nick": "squnxik", "role": "editor" },
-    { "nick": "tlewandster", "role": "editor" }
+    {
+      "nick": "Wcrhu",
+      "role": "mentor"
+    },
+    {
+      "nick": "Miodeq",
+      "role": "mentor"
+    },
+    {
+      "nick": "rosmana06",
+      "role": "editor"
+    },
+    {
+      "nick": "squnxik",
+      "role": "editor"
+    },
+    {
+      "nick": "tlewandster",
+      "role": "editor"
+    }
   ],
-  "downloads": []
+  "downloads": [
+    {
+      "id": "dmxuvrkkgyvu1",
+      "title": "WME Junction Angle Info",
+      "url": "https://update.greasyfork.org/scripts/35547/WME%20Junction%20Angle%20Info.user.js"
+    }
+  ]
 }
