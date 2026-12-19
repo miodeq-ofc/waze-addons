@@ -1,6 +1,6 @@
 {
   "version": 5,
-  "updatedAt": "2026-12-19T12:01:09.675Z",
+  "updatedAt": "2026-12-19T12:02:01.913Z",
   "showLinks": true,
   "levels": {
     "Wcrhu": 6,
@@ -203,7 +203,7 @@
       "id": "tmxqhty3u68gn",
       "link": "https://waze.com/pl/editor?env=row&lat=51.37967&lon=21.17200&zoomLevel=19&segments=275440051",
       "task": "ruting",
-      "assignee": "",
+      "assignee": "Wcrhu",
       "done": false,
       "doneBy": "",
       "doneAt": ""
@@ -221,7 +221,7 @@
       "id": "tmxqi215af5cj",
       "link": "https://waze.com/pl/editor?env=row&lat=51.36638&lon=21.28816&zoomLevel=16&segments=283020740",
       "task": "Grzmucin, granice",
-      "assignee": "",
+      "assignee": "Wcrhu",
       "done": false,
       "doneBy": "",
       "doneAt": ""
