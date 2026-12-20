@@ -530,7 +530,7 @@
     $("#heroStats").innerHTML = items
       .map((item) =>
         '<div class="stat"><strong>' + esc(item.value) + '</strong>' +
-          '<span data-edit="' + item.key + '">' + esc(T(item.key)) + "</span></div>"
+          '<span>' + esc(T(item.key)) + "</span></div>"
       )
       .join("");
   }
