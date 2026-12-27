@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name            WME Geoportal by Miodeq
-// @version         1.1.2
+// @version         1.2.0
 // @description     Geoportal layers to WME
 // @include         https://www.waze.com/editor*
 // @include         https://www.waze.com/*/editor*
@@ -9,13 +9,26 @@
 // @exclude         https://www.waze.com/user*
 // @exclude         https://www.waze.com/*/user*
 // @run-at          document-end
-// @grant           none
+// @grant           GM_xmlhttpRequest
+// @grant           unsafeWindow
+// @connect         services.gugik.gov.pl
+// @connect         mapy.geoportal.gov.pl
+// @sandbox         raw
 // @copyright       2025-2027, Miodeq
 // @downloadURL     https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/files/geoportal-by-miodeq.user.js
 // @updateURL       https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/files/geoportal-by-miodeq.user.js
 // @icon            https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/logo.png
 // ==/UserScript==
 /* global W, $, getWmeSdk, OpenLayers */
+
+const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+
+if (PAGE !== window) {
+    ['W', 'OpenLayers', 'getWmeSdk', '$'].forEach(name => {
+        if (name in window) return;
+        Object.defineProperty(window, name, { configurable: true, get: () => PAGE[name] });
+    });
+}
 
 const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
 
@@ -79,7 +92,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         { name: "Ortofoto archiwalna szczegółowa", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.orto_high_time, layers: "Image", format: "image/jpeg", transparent: false, tiled: true, base: true, minZoom: 14, timeRange: [2012, 2026], defaultTime: 2018 },
         { name: "OSM", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.osm, layers: "osm_3857", format: "image/png", transparent: false, tiled: false, base: true, minZoom: 0 },
 
-        { name: "Adresy", category: "Adresy i Ulice", url: GEOPORTAL_SERVICES.adresy, layers: "A07_Punkty_adresowe", format: "image/png", transparent: true, tiled: false, minZoom: 18 },
+        { name: "Adresy", category: "Adresy i Ulice", url: GEOPORTAL_SERVICES.adresy, layers: "A07_Punkty_adresowe", format: "image/png", transparent: true, tiled: false, minZoom: 18, note: "Alt + klik na mapie pokazuje adres" },
         { name: "Ulice", category: "Adresy i Ulice", url: GEOPORTAL_SERVICES.adresy, layers: "A08_Ulice_Linie", format: "image/png", transparent: true, tiled: false, minZoom: 12 },
         { name: "Place / Parki", category: "Adresy i Ulice", url: GEOPORTAL_SERVICES.adresy, layers: "A08_Ulice_Powierzchnie", format: "image/png", transparent: true, tiled: false, minZoom: 12 },
 
@@ -683,6 +696,104 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                 text-decoration: underline;
                 white-space: nowrap;
             }
+
+            #geo-address-popup {
+                position: fixed;
+                z-index: 100000;
+                width: 250px;
+                box-sizing: border-box;
+                overflow: hidden;
+                background: var(--background_default, #fff);
+                color: var(--content_p1, #3c4043);
+                border: 1px solid var(--primary, #0099ff);
+                border-radius: 12px;
+                box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+                animation: geo-address-in 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+                transition: opacity 0.25s ease, transform 0.25s ease;
+            }
+            #geo-address-popup.geo-address--closing { opacity: 0; transform: translateY(8px) scale(0.97); pointer-events: none; }
+            #geo-address-popup .geo-address-body { padding: 8px 10px 10px; }
+            @keyframes geo-address-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
+
+            #geo-address-popup .geo-address-header {
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-bottom: 6px;
+                font-weight: 700;
+                font-size: 12px;
+                color: var(--primary, #0099ff);
+            }
+            #geo-address-popup .geo-address-list {
+                display: flex;
+                flex-direction: column;
+                gap: 6px;
+                max-height: 190px;
+                overflow-y: auto;
+                scrollbar-width: thin;
+            }
+            #geo-address-popup .geo-address-row {
+                display: flex;
+                align-items: center;
+                gap: 8px;
+                flex-shrink: 0;
+                padding: 6px 6px 6px 8px;
+                border-radius: 9px;
+                background: rgba(128,128,128,0.12);
+            }
+            #geo-address-popup .geo-address-number {
+                flex-shrink: 0;
+                max-width: 80px;
+                overflow-wrap: anywhere;
+                font-size: 18px;
+                font-weight: 700;
+                line-height: 1.1;
+                color: var(--primary, #0099ff);
+            }
+            #geo-address-popup .geo-address-text { flex: 1; min-width: 0; }
+            #geo-address-popup .geo-address-main {
+                font-size: 13px;
+                font-weight: 600;
+                line-height: 1.25;
+                overflow-wrap: anywhere;
+                user-select: text;
+            }
+            #geo-address-popup .geo-address-sub { font-size: 11px; line-height: 1.3; opacity: 0.7; }
+            #geo-address-popup .geo-address-empty { padding: 2px 0 4px; font-size: 12px; }
+            #geo-address-popup button.geo-address-btn {
+                box-sizing: border-box;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                flex-shrink: 0;
+                width: 26px;
+                height: 26px;
+                min-height: 26px;
+                margin: 0;
+                padding: 0;
+                border: 0;
+                border-radius: 8px;
+                background: transparent;
+                color: var(--content_p1, #3c4043) !important;
+                font-size: 18px;
+                line-height: 1;
+                cursor: pointer;
+                transition: background 0.2s ease, color 0.2s ease;
+            }
+            #geo-address-popup button.geo-address-btn:hover {
+                background: color-mix(in srgb, var(--primary, #0099ff) 16%, transparent);
+                color: var(--primary, #0099ff) !important;
+            }
+            #geo-address-popup .geo-address-timer { height: 3px; background: rgba(128,128,128,0.25); }
+            #geo-address-popup .geo-address-timer span {
+                display: block;
+                height: 100%;
+                background: var(--primary, #0099ff);
+                transform-origin: left;
+            }
+            #geo-address-popup .geo-address-timer--run span { animation: geo-address-timer 20s linear forwards; }
+            #geo-address-popup:hover .geo-address-timer span { animation-play-state: paused; }
+            @keyframes geo-address-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
         `;
         document.head.appendChild(style);
     }
@@ -936,6 +1047,311 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         });
     }
 
+    // ---------- ADDRESS (ALT + CLICK) ----------
+    const ADDRESS_EVENT = 'wme-addons:address';
+    const ADDRESS_MAX_ITEMS = 5;
+    const ADDRESS_CACHE_MS = 5 * 60 * 1000;
+    const ADDRESS_DRAG_PX = 5;
+    const addressCache = new Map();
+    let addressRequestId = 0;
+    let addressAbort = null;
+    let addressPointerDown = null;
+
+    const ADDRESS_COPY_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+    const ADDRESS_DONE_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>';
+
+    function copyAddressText(text) {
+        const fallback = () => {
+            const area = document.createElement('textarea');
+            area.value = text;
+            area.style.cssText = 'position:fixed;opacity:0;';
+            document.body.appendChild(area);
+            area.select();
+            const ok = document.execCommand('copy');
+            area.remove();
+            if (!ok) throw new Error('copy failed');
+        };
+        if (!navigator.clipboard?.writeText) return Promise.resolve().then(fallback);
+        return navigator.clipboard.writeText(text).catch(fallback);
+    }
+
+    function buildAddressRows(items, prefix, copyTitle) {
+        return items.map(item => {
+            const main = item.street || item.city || '';
+            const sub = [item.street ? item.city : '', Number.isFinite(item.distance) ? `${item.distance} m` : '']
+                .filter(Boolean).join(' · ');
+
+            const row = document.createElement('div');
+            row.className = `${prefix}-row`;
+
+            const number = document.createElement('span');
+            number.className = `${prefix}-number`;
+            number.textContent = item.number;
+
+            const text = document.createElement('div');
+            text.className = `${prefix}-text`;
+            const mainEl = document.createElement('div');
+            mainEl.className = `${prefix}-main`;
+            mainEl.textContent = main;
+            const subEl = document.createElement('div');
+            subEl.className = `${prefix}-sub`;
+            subEl.textContent = sub;
+            text.append(mainEl, subEl);
+            row.append(number, text);
+
+            if (main) {
+                const copyBtn = document.createElement('button');
+                copyBtn.type = 'button';
+                copyBtn.className = `${prefix}-btn`;
+                copyBtn.title = `${copyTitle}: ${main}`;
+                copyBtn.innerHTML = ADDRESS_COPY_ICON;
+                copyBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    copyAddressText(main).then(() => {
+                        copyBtn.innerHTML = ADDRESS_DONE_ICON;
+                        setTimeout(() => { copyBtn.innerHTML = ADDRESS_COPY_ICON; }, 1200);
+                    }).catch(err => console.warn('copy failed', err));
+                });
+                row.appendChild(copyBtn);
+            }
+            return row;
+        });
+    }
+
+    function httpGet(url, signal, timeout) {
+        return new Promise((resolve, reject) => {
+            if (signal.aborted) return reject(new Error('aborted'));
+            let request = null;
+            signal.addEventListener('abort', () => {
+                request?.abort?.();
+                reject(new Error('aborted'));
+            }, { once: true });
+            request = GM_xmlhttpRequest({
+                method: 'GET',
+                url: url,
+                timeout: timeout,
+                onload: r => (r.status >= 200 && r.status < 300)
+                    ? resolve(r.responseText || '')
+                    : reject(new Error('HTTP ' + r.status)),
+                onerror: () => reject(new Error('network error')),
+                ontimeout: () => reject(new Error('timeout'))
+            });
+        });
+    }
+
+    function getOLMap() {
+        const map = window.W && window.W.map;
+        return map?.getOLMap?.() || map?.olMap || map || null;
+    }
+
+    function isMapTarget(target) {
+        if (!target?.closest) return false;
+        if (target.closest('#geo-address-popup, #wme-addons-float, button, input, a, wz-button')) return false;
+        if (target.closest('#WazeMap')) return true;
+        const div = getOLMap()?.div;
+        return !!(div?.contains && div.contains(target));
+    }
+
+    function getClickLonLat(e) {
+        const olMap = getOLMap();
+        const ol = window.OpenLayers;
+        const el = olMap?.viewPortDiv || olMap?.div || document.getElementById('WazeMap');
+        if (!el || !ol || !olMap?.getLonLatFromPixel) return null;
+
+        const rect = el.getBoundingClientRect();
+        const point = olMap.getLonLatFromPixel(new ol.Pixel(e.clientX - rect.left, e.clientY - rect.top));
+        if (!point) return null;
+
+        let { lon, lat } = point;
+        if (Math.abs(lon) > 180 || Math.abs(lat) > 90) {
+            ({ lon, lat } = new ol.LonLat(lon, lat)
+                .transform(new ol.Projection('EPSG:900913'), new ol.Projection('EPSG:4326')));
+        }
+        return Number.isFinite(lon) && Number.isFinite(lat) ? { lon, lat } : null;
+    }
+
+    function distanceMeters(a, b) {
+        const rad = Math.PI / 180;
+        const dx = (b.lon - a.lon) * rad * Math.cos((a.lat + b.lat) / 2 * rad);
+        const dy = (b.lat - a.lat) * rad;
+        return Math.round(Math.hypot(dx, dy) * 6371009);
+    }
+
+    function cleanAddresses(items) {
+        const seen = new Set();
+        return items.filter(item => {
+            if (!item.number) return false;
+            const key = `${item.number}|${item.street}|${item.city}`.toLowerCase();
+            if (seen.has(key)) return false;
+            seen.add(key);
+            return true;
+        }).slice(0, ADDRESS_MAX_ITEMS);
+    }
+
+    async function fetchFromUug(pos, signal) {
+        const url = 'https://services.gugik.gov.pl/uug/?request=GetAddressReverse' +
+            `&location=POINT(${pos.lon.toFixed(6)}%20${pos.lat.toFixed(6)})&srid=4326&format=json`;
+        const data = JSON.parse(await httpGet(url, signal, 5000));
+        const text = v => String(v ?? '').trim();
+        return cleanAddresses(Object.values(data?.results || {}).map(r => {
+            const lon = parseFloat(r?.x);
+            const lat = parseFloat(r?.y);
+            const distance = Number.isFinite(lon) && Number.isFinite(lat) ? distanceMeters(pos, { lon, lat }) : null;
+            return {
+                number: text(r?.number || r?.numer_porzadkowy || r?.numer),
+                street: text(r?.street),
+                city: text(r?.city),
+                distance: distance !== null && distance < 5000 ? distance : null
+            };
+        }));
+    }
+
+    async function fetchFromWms(pos, signal) {
+        const d = 0.00025;
+        const bbox = [pos.lat - d, pos.lon - d, pos.lat + d, pos.lon + d].map(v => v.toFixed(6)).join(',');
+        const url = GEOPORTAL_SERVICES.adresy + '?SERVICE=WMS&VERSION=1.3.0&REQUEST=GetFeatureInfo' +
+            '&LAYERS=A07_Punkty_adresowe&QUERY_LAYERS=A07_Punkty_adresowe&STYLES=&FORMAT=image/png&CRS=EPSG:4326' +
+            `&BBOX=${bbox}&WIDTH=101&HEIGHT=101&I=50&J=50&FEATURE_COUNT=${ADDRESS_MAX_ITEMS}&INFO_FORMAT=text/xml`;
+        const doc = new DOMParser().parseFromString((await httpGet(url, signal, 4000)).trim(), 'application/xml');
+        if (doc.querySelector('parsererror')) return [];
+
+        const all = Array.from(doc.getElementsByTagName('*'));
+        const pick = (parent, names) => {
+            const el = Array.from(parent.children).find(c => names.includes(c.localName.toLowerCase()) && c.textContent.trim());
+            return el ? el.textContent.trim() : '';
+        };
+        return cleanAddresses(all.filter(el => el.children.length).map(el => ({
+            number: pick(el, ['numer_porzadkowy', 'numerporzadkowy', 'numer', 'nr', 'pkt_numer']),
+            street: pick(el, ['nazwa_ulicy', 'nazwaulicy', 'ulica', 'nazwa_1']),
+            city: pick(el, ['nazwa_miejscowosci', 'nazwamiejscowosci', 'miejscowosc']),
+            distance: null
+        })));
+    }
+
+    async function fetchAddresses(pos, signal) {
+        const key = pos.lon.toFixed(5) + '_' + pos.lat.toFixed(5);
+        const cached = addressCache.get(key);
+        if (cached && Date.now() - cached.time < ADDRESS_CACHE_MS) return cached.data;
+
+        let failed = false;
+        let items = [];
+        try {
+            items = await fetchFromUug(pos, signal);
+        } catch (err) {
+            if (signal.aborted) throw err;
+            failed = true;
+            console.warn('[WME Geoportal] UUG:', err);
+        }
+        if (!items.length) {
+            try {
+                items = await fetchFromWms(pos, signal);
+            } catch (err) {
+                if (signal.aborted) throw err;
+                console.warn('[WME Geoportal] WMS:', err);
+            }
+        }
+
+        const data = { status: items.length ? 'ok' : (failed ? 'error' : 'empty'), items: items };
+        if (data.status === 'ok') {
+            if (addressCache.size > 200) addressCache.clear();
+            addressCache.set(key, { time: Date.now(), data: data });
+        }
+        return data;
+    }
+
+    function sendToWmeAddons(data) {
+        const event = new CustomEvent(ADDRESS_EVENT, { cancelable: true, detail: JSON.stringify(data) });
+        return !document.dispatchEvent(event);
+    }
+
+    function closeAddressPopup(instant) {
+        const popup = document.getElementById('geo-address-popup');
+        if (!popup) return;
+        if (instant) return popup.remove();
+        popup.classList.add('geo-address--closing');
+        setTimeout(() => popup.remove(), 260);
+    }
+
+    function showAddressPopup(x, y, data) {
+        closeAddressPopup(true);
+
+        const popup = document.createElement('div');
+        popup.id = 'geo-address-popup';
+        popup.innerHTML = `
+            <div class="geo-address-body">
+                <div class="geo-address-header">
+                    <span>Adres</span>
+                    <button type="button" class="geo-address-btn" title="Zamknij" aria-label="Zamknij">×</button>
+                </div>
+                <div class="geo-address-list"></div>
+            </div>
+            <div class="geo-address-timer geo-address-timer--run"><span></span></div>
+        `;
+
+        const list = popup.querySelector('.geo-address-list');
+        if (data.status === 'ok') {
+            list.append(...buildAddressRows(data.items, 'geo-address', 'Kopiuj'));
+        } else {
+            const empty = document.createElement('div');
+            empty.className = 'geo-address-empty';
+            empty.textContent = data.status === 'error'
+                ? 'Usługa adresowa GUGiK nie odpowiada.'
+                : 'Brak adresu w tym miejscu.';
+            list.appendChild(empty);
+        }
+
+        popup.querySelector('.geo-address-header button').addEventListener('click', e => {
+            e.stopPropagation();
+            closeAddressPopup();
+        });
+        popup.querySelector('.geo-address-timer span').addEventListener('animationend', () => closeAddressPopup());
+
+        document.body.appendChild(popup);
+        const fit = (pos, size, max) => {
+            const after = pos + 14;
+            return Math.max(10, after + size + 10 <= max ? after : Math.min(pos - size - 14, max - size - 10));
+        };
+        popup.style.left = fit(x, popup.offsetWidth, window.innerWidth) + 'px';
+        popup.style.top = fit(y, popup.offsetHeight, window.innerHeight) + 'px';
+    }
+
+    async function onAddressClick(e) {
+        if (!e.altKey || e.ctrlKey || e.shiftKey || e.metaKey || e.button !== 0 || !isMapTarget(e.target)) return;
+
+        const down = addressPointerDown;
+        if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > ADDRESS_DRAG_PX) return;
+        try {
+            if (wmeSDK.Editing.isDrawingInProgress()) return;
+        } catch (err) { /* skip */ }
+
+        const pos = getClickLonLat(e);
+        if (!pos) return;
+
+        e.preventDefault();
+        e.stopPropagation();
+
+        const x = e.clientX;
+        const y = e.clientY;
+        const requestId = ++addressRequestId;
+        addressAbort?.abort();
+        addressAbort = new AbortController();
+
+        try {
+            const data = await fetchAddresses(pos, addressAbort.signal);
+            if (requestId !== addressRequestId) return;
+            if (sendToWmeAddons(data)) closeAddressPopup();
+            else showAddressPopup(x, y, data);
+        } catch (err) {
+            if (requestId === addressRequestId) console.error('[WME Geoportal]', err);
+        }
+    }
+
+    function initAddressClick() {
+        window.addEventListener('pointerdown', e => { addressPointerDown = { x: e.clientX, y: e.clientY }; }, true);
+        window.addEventListener('click', onAddressClick, true);
+        window.addEventListener('keydown', e => { if (e.key === 'Escape') closeAddressPopup(); }, true);
+    }
+
     function Geoportal_bootstrap() {
         if (!document.getElementById('edit-panel') || !wmeSDK.State.isReady) {
             setTimeout(Geoportal_bootstrap, 250);
@@ -956,6 +1372,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         window.W.map.events.register("moveend", window.W.map, onMapMove);
         installLayerErrorHandlers();
         injectIntoWmeLayerSwitcher();
+        initAddressClick();
 
         setTimeout(updateBaseZIndex, 1000);
         setTimeout(updateBaseZIndex, 3000);
@@ -969,7 +1386,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         } catch (e) { /* skip */ }
     }
 
-    ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+    PAGE.SDK_INITIALIZED.then(() => {
         wmeSDK = getWmeSdk({ scriptId: "wme-geoportal", scriptName: "WME Geoportal" });
         Geoportal_bootstrap();
     });
