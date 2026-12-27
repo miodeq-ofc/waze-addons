@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name               WME Addons
-// @version            2.0.1
+// @version            2.0.2
 // @description        Addons for WME and other scripts
 // @match              *://*.waze.com/*editor*
 // @run-at             document-end
@@ -28,7 +28,7 @@ if (PAGE !== window) {
     });
 }
 
-const SCRIPT_VERSION = '2.0.1';
+const SCRIPT_VERSION = '2.1.0';
 const COLOR_STORAGE_KEY = 'wme-addons-primary-color';
 const DEFAULT_COLOR = '#0099ff';
 const DARK_MODE_STORAGE_KEY = 'wme-addons-dark-mode';
@@ -609,6 +609,114 @@ let masterEnabled = readFlag(MASTER_STORAGE_KEY);
         padding 0.35s cubic-bezier(0.22, 1, 0.36, 1),
         border-color 0.25s ease;
 }
+
+.wme-addons-float-address {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.25s ease,
+        visibility 0s linear 0.35s;
+}
+
+.wme-addons-float-address--visible {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+        grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.25s ease,
+        visibility 0s linear 0s;
+}
+
+.wme-addons-float-address-inner { min-height: 0; overflow: hidden; }
+
+.wme-addons-float-address-body {
+    padding: 8px;
+    border-top: 1px solid rgba(128,128,128,0.25);
+}
+
+#wme-addons-float .wme-addons-float-address .wme-addons-float-address-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 6px;
+    font-weight: 700;
+    font-size: 12px;
+    color: var(--primary, #0099ff);
+}
+#wme-addons-float .wme-addons-float-address .wme-addons-float-address-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    max-height: 190px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+}
+#wme-addons-float .wme-addons-float-address .wme-addons-float-address-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-shrink: 0;
+    padding: 6px 6px 6px 8px;
+    border-radius: 9px;
+    background: rgba(128,128,128,0.12);
+}
+#wme-addons-float .wme-addons-float-address .wme-addons-float-address-number {
+    flex-shrink: 0;
+    max-width: 80px;
+    overflow-wrap: anywhere;
+    font-size: 18px;
+    font-weight: 700;
+    line-height: 1.1;
+    color: var(--primary, #0099ff);
+}
+#wme-addons-float .wme-addons-float-address .wme-addons-float-address-text { flex: 1; min-width: 0; }
+#wme-addons-float .wme-addons-float-address .wme-addons-float-address-main {
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.25;
+    overflow-wrap: anywhere;
+    user-select: text;
+}
+#wme-addons-float .wme-addons-float-address .wme-addons-float-address-sub { font-size: 11px; line-height: 1.3; opacity: 0.7; }
+#wme-addons-float .wme-addons-float-address .wme-addons-float-address-empty { padding: 2px 0 4px; font-size: 12px; }
+#wme-addons-float .wme-addons-float-address button.wme-addons-float-address-btn {
+    box-sizing: border-box;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 26px;
+    height: 26px;
+    min-height: 26px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--content_p1, #3c4043) !important;
+    font-size: 18px;
+    line-height: 1;
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+#wme-addons-float .wme-addons-float-address button.wme-addons-float-address-btn:hover {
+    background: color-mix(in srgb, var(--primary, #0099ff) 16%, transparent);
+    color: var(--primary, #0099ff) !important;
+}
+#wme-addons-float .wme-addons-float-address .wme-addons-float-address-timer { height: 3px; background: rgba(128,128,128,0.25); }
+#wme-addons-float .wme-addons-float-address .wme-addons-float-address-timer span {
+    display: block;
+    height: 100%;
+    background: var(--primary, #0099ff);
+    transform-origin: left;
+}
+#wme-addons-float .wme-addons-float-address .wme-addons-float-address-timer--run span { animation: wme-addons-float-address-timer 20s linear forwards; }
+#wme-addons-float .wme-addons-float-address:hover .wme-addons-float-address-timer span { animation-play-state: paused; }
+@keyframes wme-addons-float-address-timer { from { transform: scaleX(1); } to { transform: scaleX(0); } }
 
 .wme-addons-float-update {
     display: grid;
@@ -3845,6 +3953,81 @@ toolboxDiv.append(placeColorCheckbox);
                 }
             }
 
+            // ---------- ADDRESS FROM WME GEOPORTAL ----------
+            const ADDRESS_EVENT = 'wme-addons:address';
+            const ADDRESS_COPY_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+            const ADDRESS_DONE_ICON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12l5 5L20 6"/></svg>';
+
+            function copyAddressText(text) {
+                const fallback = () => {
+                    const area = document.createElement('textarea');
+                    area.value = text;
+                    area.style.cssText = 'position:fixed;opacity:0;';
+                    document.body.appendChild(area);
+                    area.select();
+                    const ok = document.execCommand('copy');
+                    area.remove();
+                    if (!ok) throw new Error('copy failed');
+                };
+                if (!navigator.clipboard?.writeText) return Promise.resolve().then(fallback);
+                return navigator.clipboard.writeText(text).catch(fallback);
+            }
+
+            function buildAddressRows(items, prefix, copyTitle) {
+                return items.map(item => {
+                    const main = item.street || item.city || '';
+                    const sub = [item.street ? item.city : '', Number.isFinite(item.distance) ? `${item.distance} m` : '']
+                        .filter(Boolean).join(' · ');
+
+                    const row = document.createElement('div');
+                    row.className = `${prefix}-row`;
+
+                    const number = document.createElement('span');
+                    number.className = `${prefix}-number`;
+                    number.textContent = item.number;
+
+                    const text = document.createElement('div');
+                    text.className = `${prefix}-text`;
+                    const mainEl = document.createElement('div');
+                    mainEl.className = `${prefix}-main`;
+                    mainEl.textContent = main;
+                    const subEl = document.createElement('div');
+                    subEl.className = `${prefix}-sub`;
+                    subEl.textContent = sub;
+                    text.append(mainEl, subEl);
+                    row.append(number, text);
+
+                    if (main) {
+                        const copyBtn = document.createElement('button');
+                        copyBtn.type = 'button';
+                        copyBtn.className = `${prefix}-btn`;
+                        copyBtn.title = `${copyTitle}: ${main}`;
+                        copyBtn.innerHTML = ADDRESS_COPY_ICON;
+                        copyBtn.addEventListener('click', e => {
+                            e.stopPropagation();
+                            copyAddressText(main).then(() => {
+                                copyBtn.innerHTML = ADDRESS_DONE_ICON;
+                                setTimeout(() => { copyBtn.innerHTML = ADDRESS_COPY_ICON; }, 1200);
+                            }).catch(err => console.warn('copy failed', err));
+                        });
+                        row.appendChild(copyBtn);
+                    }
+                    return row;
+                });
+            }
+
+            document.addEventListener(ADDRESS_EVENT, e => {
+                if (!masterEnabled || !floatOpen) return;
+                const box = document.getElementById('wme-addons-float');
+                if (!box?.wmeAddonsShowAddress || !box.getClientRects().length) return;
+                try {
+                    box.wmeAddonsShowAddress(JSON.parse(e.detail));
+                    e.preventDefault();
+                } catch (err) {
+                    console.error('[WME Addons]', err);
+                }
+            });
+
             function buildAddonsFloat() {
                 const host = document.querySelector('wz-page-content');
                 if (!host) return null;
@@ -3876,6 +4059,16 @@ toolboxDiv.append(placeColorCheckbox);
                         </button>
                     </div></div></div>
                     <div class="wme-addons-float-message" role="status" aria-live="polite"></div>
+                    <div class="wme-addons-float-address" role="status"><div class="wme-addons-float-address-inner">
+                        <div class="wme-addons-float-address-body">
+                            <div class="wme-addons-float-address-header">
+                                <span>Adres</span>
+                                <button type="button" class="wme-addons-float-address-btn" title="Zamknij" aria-label="Zamknij">×</button>
+                            </div>
+                            <div class="wme-addons-float-address-list"></div>
+                        </div>
+                        <div class="wme-addons-float-address-timer"><span></span></div>
+                    </div></div>
                     <div class="wme-addons-float-update" role="status"><div class="wme-addons-float-update-inner"><div class="wme-addons-float-update-body">
                         <div class="wme-addons-float-update-title"></div>
                         <div class="wme-addons-float-update-version"></div>
@@ -3989,6 +4182,34 @@ toolboxDiv.append(placeColorCheckbox);
                 settingsBtn.addEventListener('click', e => {
                     e.stopPropagation();
                     openAddonsSettingsTab();
+                });
+
+                const addressBox = box.querySelector('.wme-addons-float-address');
+                const addressList = box.querySelector('.wme-addons-float-address-list');
+                const addressTimer = box.querySelector('.wme-addons-float-address-timer');
+
+                box.wmeAddonsHideAddress = () => addressBox.classList.remove('wme-addons-float-address--visible');
+
+                box.wmeAddonsShowAddress = data => {
+                    if (data.status === 'ok') {
+                        addressList.replaceChildren(...buildAddressRows(data.items, 'wme-addons-float-address', 'Kopiuj'));
+                    } else {
+                        const empty = document.createElement('div');
+                        empty.className = 'wme-addons-float-address-empty';
+                        empty.textContent = data.status === 'error' ? 'Usługa adresowa GUGiK nie odpowiada.' : 'Brak adresu w tym miejscu.';
+                        addressList.replaceChildren(empty);
+                    }
+                    addressList.scrollTop = 0;
+                    addressTimer.classList.remove('wme-addons-float-address-timer--run');
+                    void addressTimer.offsetWidth;
+                    addressTimer.classList.add('wme-addons-float-address-timer--run');
+                    addressBox.classList.add('wme-addons-float-address--visible');
+                };
+
+                addressTimer.querySelector('span').addEventListener('animationend', box.wmeAddonsHideAddress);
+                box.querySelector('.wme-addons-float-address-header button').addEventListener('click', e => {
+                    e.stopPropagation();
+                    box.wmeAddonsHideAddress();
                 });
 
                 let updateStarted = false;
@@ -4174,6 +4395,7 @@ toolboxDiv.append(placeColorCheckbox);
                     box.querySelector('.wme-addons-float-message')?.classList.remove('wme-addons-float-message--visible');
                 }
                 box.classList.toggle('wme-addons-float--collapsed', collapsed);
+                if (!floatOpen) box.wmeAddonsHideAddress?.();
                 box.wmeAddonsRenderUpdate?.();
                 window.WME_ADDONS_SHOW_UPDATE = updateAddonsFloat;
 
@@ -4348,6 +4570,7 @@ toolboxDiv.append(placeColorCheckbox);
                <li>Highlight elements by street name</li>
                <li>Lower Lock Segments Highlighter – fix them in one click (only 🇵🇱)</li>
                <li>Show segments with Speed Camera</li>
+               <li>Address in the Script Menu after Alt + click (requires WME Geoportal by Miodeq)</li>
                </ul>
             `);
 
@@ -4563,10 +4786,8 @@ addProfileToggle();
             subtree: true
         });
 
-
         setTimeout(forceEnableFeedSync, 1500);
     }
-
 
     PAGE.SDK_INITIALIZED.then(() => {
         setTimeout(observeFeedSync, 1000);
@@ -4680,8 +4901,6 @@ addProfileToggle();
         }
     }
 
-
-
     // ---------- CHAT IFRAME THEME ----------
 
     let darkThemeCssCache = '';
@@ -4745,8 +4964,6 @@ addProfileToggle();
     });
 
     syncChatIframes();
-
-
         const themeGuard = new MutationObserver(() => {
         if (!masterEnabled) return;
         const savedColor = localStorage.getItem(COLOR_STORAGE_KEY) || DEFAULT_COLOR;
