@@ -1,10 +1,13 @@
 // ==UserScript==
 // @name               WME Addons
-// @version            1.5.3
+// @version            2.0.1
 // @description        Addons for WME and other scripts
 // @match              *://*.waze.com/*editor*
 // @run-at             document-end
-// @grant              none
+// @grant              GM_xmlhttpRequest
+// @grant              unsafeWindow
+// @connect            raw.githubusercontent.com
+// @sandbox            raw
 // @copyright          Miodeq, 2026-2027
 // @downloadURL        https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/script.user.js
 // @updateURL          https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/script.user.js
@@ -16,7 +19,16 @@
 /* global getWmeSdk */
 /* global OpenLayers */
 
-const SCRIPT_VERSION = '1.5.3';
+const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
+
+if (PAGE !== window) {
+    ['W', 'OpenLayers', 'getWmeSdk', '$'].forEach(name => {
+        if (name in window) return;
+        Object.defineProperty(window, name, { configurable: true, get: () => PAGE[name] });
+    });
+}
+
+const SCRIPT_VERSION = '2.0.1';
 const COLOR_STORAGE_KEY = 'wme-addons-primary-color';
 const DEFAULT_COLOR = '#0099ff';
 const DARK_MODE_STORAGE_KEY = 'wme-addons-dark-mode';
@@ -27,29 +39,114 @@ const COUNTRY_WARNING_STORAGE_KEY = 'wme-addons-country-warning-enabled';
 const SHIELD_STORAGE_KEY = 'wme-addons-shield-overlay-enabled';
 const STREET_SEARCH_STORAGE_KEY = 'wme-addons-street-search-enabled';
 const PLACE_COLORS_STORAGE_KEY = 'wme-addons-place-colors-enabled';
+const SEARCH_POSITION_STORAGE_KEY = 'wme-addons-search-position';
+const MASTER_STORAGE_KEY = 'wme-addons-master-enabled';
 
 function readFlag(key) {
     const v = localStorage.getItem(key);
     return v === null ? true : v === 'true';
 }
 
+let masterEnabled = readFlag(MASTER_STORAGE_KEY);
+
 (function () {
     'use strict';
 
     let wmeSDK;
+    let addonsTabLabel = null;
+    let addonsTabPane = null;
 
      // ---- CHANGELOG ---- -----------------------------------------------------------------------------------
 
     const CHANGELOG = [
+        "Added a new floating Script Menu for quick access to selected features",
+        "Performance optimizations: faster map rendering and loading, with no slowdown from enabling multiple features",
+        "Updated script logo",
         "Other bug fixes and improvements"
     ];
 
     // ---- --------------------------------------------------------------------------------------------------
 
+    const UPDATE_URL = 'https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/script.user.js';
+    const UPDATE_FIRST_CHECK_MS = 10000;
+    const UPDATE_CHECK_EVERY_MS = 30 * 60 * 1000;
+    let availableUpdate = null;
+    let dismissedUpdate = null;
+
+    const INSTALLED_VERSION =
+        (typeof GM_info !== 'undefined' && GM_info?.script?.version) || SCRIPT_VERSION;
+
+    const normalizeVersion = version => String(version).trim().toLowerCase().replace(/[\s-]+/g, '-');
+
+    function applyRemoteVersion(source) {
+        const match = source.match(/@version\s+([^\r\n]+)/);
+        const remote = match && match[1].trim();
+        if (!remote || !/^[\w. -]+$/.test(remote)) return;
+        availableUpdate = normalizeVersion(remote) === normalizeVersion(INSTALLED_VERSION) ? null : remote;
+        window.WME_ADDONS_SHOW_UPDATE?.();
+    }
+
+    function checkForNewVersion() {
+        if (!masterEnabled) return;
+        const fail = error => console.debug('[WME Addons] update check failed', error);
+        GM_xmlhttpRequest({
+            method: 'GET',
+            url: `${UPDATE_URL}?t=${Date.now()}`,
+            nocache: true,
+            timeout: 15000,
+            onload: response => {
+                if (response.status !== 200) return fail(response.status);
+                applyRemoteVersion(response.responseText);
+            },
+            onerror: fail,
+            ontimeout: fail
+        });
+    }
+
+    setTimeout(checkForNewVersion, UPDATE_FIRST_CHECK_MS);
+    setInterval(checkForNewVersion, UPDATE_CHECK_EVERY_MS);
+
+    const pendingJobs = new Set();
+    let jobsFrame = null;
+    function scheduleJob(job) {
+        pendingJobs.add(job);
+        if (jobsFrame !== null) return;
+        jobsFrame = requestAnimationFrame(() => {
+            jobsFrame = null;
+            const jobs = Array.from(pendingJobs);
+            pendingJobs.clear();
+            jobs.forEach(j => {
+                try { j(); } catch (e) { console.error('[WME Addons]', e); }
+            });
+        });
+    }
+
+    function getDrawArea() {
+        try {
+            let e = W.map.getExtent?.();
+            if (!Number.isFinite(e?.left)) e = W.map.getOLMap?.().getExtent();
+            if (!Number.isFinite(e?.left)) return null;
+            const w = e.right - e.left;
+            const h = e.top - e.bottom;
+            return { left: e.left - w, right: e.right + w, bottom: e.bottom - h, top: e.top + h };
+        } catch (err) {
+            return null;
+        }
+    }
+
+    function isInArea(geom, area) {
+        if (!area) return true;
+        const b = geom.getBounds?.();
+        if (!b) return true;
+        return b.right >= area.left && b.left <= area.right && b.top >= area.bottom && b.bottom <= area.top;
+    }
+
+    const polandByStreet = new Map();
+
     // ---  Dark Mode Sync ---
     function applyDarkMode(isEnabled, source = 'script') {
         localStorage.setItem(DARK_MODE_STORAGE_KEY, isEnabled);
-        if (isEnabled) {
+        if (isEnabled && masterEnabled) {
             document.documentElement.setAttribute('wz-theme', 'dark');
         } else {
             document.documentElement.removeAttribute('wz-theme');
@@ -74,9 +171,11 @@ function readFlag(key) {
     // --- color sync ---
     function applyThemeColor(color, source = 'script') {
         localStorage.setItem(COLOR_STORAGE_KEY, color);
-        document.documentElement.style.setProperty('--primary', color);
-        document.documentElement.style.setProperty('--primary_variant', color);
-        updateChipColor(color);
+        if (masterEnabled) {
+            document.documentElement.style.setProperty('--primary', color);
+            document.documentElement.style.setProperty('--primary_variant', color);
+            updateChipColor(color);
+        }
         syncChatIframes();
 
 
@@ -93,6 +192,7 @@ function readFlag(key) {
     }
 
     function initCssVariables() {
+        if (!masterEnabled) return;
         const root = document.documentElement;
         const savedColor = localStorage.getItem(COLOR_STORAGE_KEY) || DEFAULT_COLOR;
         root.style.setProperty('--primary', savedColor);
@@ -102,7 +202,7 @@ function readFlag(key) {
 
     function restoreColorFromStorage() {
         const saved = localStorage.getItem(COLOR_STORAGE_KEY);
-        if (saved) {
+        if (saved && masterEnabled) {
             document.documentElement.style.setProperty('--primary', saved);
             document.documentElement.style.setProperty('--primary_variant', saved);
             updateChipColor(saved);
@@ -122,138 +222,694 @@ function readFlag(key) {
         style.textContent = `
 
 
-        @keyframes wmeAddonsChangelogBlink {
-            0%, 50%   { color: inherit; }
-            65%, 88%  { color: #ff2b2b; }
-            100%      { color: inherit; }
-        }
-        .wme-addons-changelog-first {
-            animation: wmeAddonsChangelogBlink 2s ease-in-out infinite;
-            font-weight: bold;
-        }
-
         /* --- SIDEBAR SCROLLBAR --- */
 
-@keyframes wmeAddonsSearchPop {
-    0%   { opacity: 0; transform: translate(-50%, 30px) scale(0.6); }
-    60%  { opacity: 1; transform: translate(-50%, -4px) scale(1.05); }
-    100% { opacity: 1; transform: translate(-50%, 0) scale(1); }
-}
-
-#wme-addons-search-box {
+        /* --- FLOAT ISLAND --- */
+.wme-addons-float {
     position: absolute;
-    left: 50%;
-    bottom: 24px !important;
-    transform: translateX(-50%) scale(1);
-    height: 44px;
-    width: 44px;
+    top: 24px;
+    left: 24px;
+    width: var(--wme-addons-float-width, 240px);
     display: flex;
-    align-items: center;
+    flex-direction: column;
     box-sizing: border-box;
     overflow: hidden;
-    border-radius: 999px;
     background: var(--background_default);
     color: var(--content_p1);
-    border: 2px solid var(--primary);
-    box-shadow: 0 2px 12px rgba(0,0,0,0.35);
-    z-index: 1000;
-    animation: wmeAddonsSearchPop 0.45s cubic-bezier(0.22, 1, 0.36, 1);
-    transition:
-        width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
-        box-shadow 0.2s ease,
-        transform 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+    border: 1px solid var(--primary);
+    border-radius: 12px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.35);
+    z-index: 1;
+    touch-action: none;
+    animation: wmeAddonsFloatIn 0.55s cubic-bezier(0.16, 1, 0.3, 1);
+    transition: box-shadow 0.25s ease;
 }
 
-#wme-addons-search-box:hover {
-    box-shadow: 0 2px 16px rgba(0,0,0,0.55);
-    transform: translateX(-50%) scale(1.06);
+@keyframes wmeAddonsFloatIn {
+    0%   { opacity: 0; transform: translateY(18px) scale(0.96); }
+    100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
-#wme-addons-search-box.wme-search-open {
-    width: 300px;
+.wme-addons-float:hover { box-shadow: 0 8px 28px rgba(0,0,0,0.5); }
+
+.wme-addons-float--dragging { transition: none; }
+
+.wme-addons-float-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 40px;
+    padding: 5px 7px 5px 10px;
+    box-sizing: border-box;
+    cursor: grab;
+    user-select: none;
 }
 
-#wme-addons-search-icon {
+.wme-addons-float--dragging .wme-addons-float-header { cursor: grabbing; }
+
+.wme-addons-float-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+}
+
+.wme-addons-float-drag {
     flex-shrink: 0;
-    width: 40px;
-    height: 40px;
-    border: none;
-    background: transparent;
+    font-size: 12px;
+    opacity: 0.65;
+    transition: opacity 0.2s ease, color 0.2s ease;
+}
+
+.wme-addons-float-header:hover .wme-addons-float-drag {
+    opacity: 1;
     color: var(--primary);
-    font-size: 18px;
+}
+
+.wme-addons-float-title {
+    font-weight: 700;
+    font-size: 13px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.wme-addons-float-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+}
+
+.wme-addons-float-actions button {
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--content_p1);
+    font-size: 17px;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: transform 0.3s ease;
+    transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-#wme-addons-search-box.wme-search-open #wme-addons-search-icon {
-    transform: scale(0.95);
+.wme-addons-float-actions button i {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-#wme-addons-search-input {
+.wme-addons-float-actions button:hover {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    color: var(--primary);
+    box-shadow: 0 0 5px var(--primary);
+}
+
+.wme-addons-float-actions button:active { transform: scale(0.92); }
+
+#wme-addons-float button:focus { outline: none !important; }
+
+#wme-addons-float button:focus-visible,
+#wme-addons-float .wme-addons-float-actions button:focus-visible,
+#wme-addons-float .wme-addons-float-fix:focus-visible {
+    outline: none !important;
+    background: color-mix(in srgb, var(--primary) 14%, transparent) !important;
+    color: var(--primary) !important;
+    box-shadow: 0 0 0 2px var(--background_default), 0 0 0 4px var(--primary), 0 0 8px var(--primary) !important;
+}
+
+/* płynne zwijanie: animujemy prawdziwą wysokość treści (1fr <-> 0fr) */
+.wme-addons-float-collapse {
+    display: grid;
+    grid-template-rows: 1fr;
+    opacity: 1;
+    visibility: visible;
+    transition:
+        grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.25s ease,
+        visibility 0s linear 0s;
+}
+
+.wme-addons-float-collapse-inner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.wme-addons-float-body {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+    padding: 8px;
+    border-top: 1px solid rgba(128,128,128,0.25);
+}
+
+.wme-addons-float--collapsed .wme-addons-float-collapse {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition:
+        grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.25s ease,
+        visibility 0s linear 0.35s;
+}
+
+/* przycisk ON/OFF w stylu przycisków z ustawień */
+#wme-addons-float button.wme-addons-float-power {
+    border: 2px solid #d32f2f;
+    border-radius: 9px;
+    background: rgba(255, 0, 0, 0.1);
+    color: var(--content_p1);
+}
+
+/* obie ikony w nagłówku: ten sam kwadrat i idealne wyśrodkowanie */
+#wme-addons-float .wme-addons-float-actions button {
+    box-sizing: border-box;
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    line-height: 1;
+}
+
+#wme-addons-float .wme-addons-float-actions button i {
+    display: block;
+    margin: 0;
+    padding: 0;
+    width: 1em;
+    height: 1em;
+    font-size: 15px;
+    line-height: 1;
+    text-align: center;
+}
+
+/* ramka i poświata pola szukania - odporne na style innych skryptów */
+#wme-addons-float .wme-addons-float-search {
+    border: 1px solid var(--primary) !important;
+    border-radius: 9px !important;
+}
+
+#wme-addons-float .wme-addons-float-search:hover {
+    box-shadow: 0 0 5px color-mix(in srgb, var(--primary) 55%, transparent) !important;
+}
+
+#wme-addons-float .wme-addons-float-search:focus-within {
+    box-shadow: 0 0 0 1px var(--primary) inset, 0 0 6px var(--primary) !important;
+}
+
+#wme-addons-float .wme-addons-float-search input::before,
+#wme-addons-float .wme-addons-float-search input::after { content: none !important; }
+
+/* X: kwadrat 20x20 z glifem dokładnie na środku */
+#wme-addons-float button.wme-addons-float-clear {
+    box-sizing: border-box !important;
+    width: 20px !important;
+    height: 20px !important;
+    min-width: 20px !important;
+    min-height: 20px !important;
+    margin: 0 -3px 0 0 !important;
+    padding: 0 !important;
+    border: none !important;
+    border-radius: 50% !important;
+    line-height: 1 !important;
+    align-items: center !important;
+    justify-content: center !important;
+}
+
+#wme-addons-float button.wme-addons-float-clear i {
+    display: block;
+    width: 1em;
+    height: 1em;
+    margin: 0;
+    padding: 0;
+    font-size: 12px;
+    line-height: 1;
+    text-align: center;
+}
+
+/* glif suwaków siedzi w czcionce trochę za nisko */
+#wme-addons-float #wme-addons-float-settings i { position: relative; top: -1px; }
+
+#wme-addons-float button.wme-addons-float-power:hover {
+    background: rgba(255, 0, 0, 0.16);
+    box-shadow: 0 0 5px #d32f2f;
+}
+
+#wme-addons-float button.wme-addons-float-power.wme-addons-feature-enabled {
+    border-color: #1a995c;
+    background: rgba(26, 153, 92, 0.1);
+}
+
+#wme-addons-float button.wme-addons-float-power.wme-addons-feature-enabled:hover {
+    background: rgba(26, 153, 92, 0.16);
+    box-shadow: 0 0 5px #1a995c;
+}
+
+#wme-addons-float button.wme-addons-float-power:focus-visible {
+    box-shadow: 0 0 0 2px var(--background_default), 0 0 0 4px var(--primary) !important;
+}
+
+.wme-addons-float-fix {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 36px;
+    min-width: 0;
+    padding: 0;
+    box-sizing: border-box;
+    border: 1px solid var(--primary);
+    border-radius: 9px;
+    background: rgba(128,128,128,0.08);
+    color: var(--primary);
+    cursor: pointer;
+    transition: background 0.2s ease, color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
+}
+
+.wme-addons-float--lock .wme-addons-float-fix { display: flex; }
+
+.wme-addons-float-fix:hover {
+    background: color-mix(in srgb, var(--primary) 20%, transparent);
+    color: #fff;
+    box-shadow: 0 0 6px var(--primary);
+}
+
+.wme-addons-float-fix:active { transform: scale(0.96); }
+
+.wme-addons-float-fix-icon {
+    display: inline-block;
+    width: 26px;
+    height: 26px;
+    flex-shrink: 0;
+    background-color: var(--content_p1);
+    -webkit-mask: url('https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/files/arrow-bars.svg') center / contain no-repeat;
+    mask: url('https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/files/arrow-bars.svg') center / contain no-repeat;
+}
+
+.wme-addons-float-search {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    min-width: 0;
+    padding: 0 9px;
+    box-sizing: border-box;
+    border: 1px solid var(--primary);
+    border-radius: 9px;
+    background: rgba(128,128,128,0.08);
+    transition: background 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.wme-addons-float--street .wme-addons-float-search { display: flex; }
+
+.wme-addons-float-search:hover {
+    background: color-mix(in srgb, var(--primary) 10%, transparent);
+    box-shadow: 0 0 5px color-mix(in srgb, var(--primary) 55%, transparent);
+}
+
+.wme-addons-float-search:focus-within {
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
+    box-shadow: 0 0 0 1px var(--primary) inset, 0 0 6px var(--primary) !important;
+}
+
+.wme-addons-float-search i {
+    color: var(--primary);
+    font-size: 13px;
+    flex-shrink: 0;
+}
+
+.wme-addons-float-search input {
     flex: 1;
     min-width: 0;
     height: 100%;
+    padding: 0;
     border: none;
-    outline: none;
+    outline: none !important;
+    box-shadow: none !important;
     background: transparent;
     color: var(--content_p1) !important;
-    font-size: 14px;
-    padding: 0 14px 0 2px;
+    font-size: 12px;
+}
+
+.wme-addons-float-search input::placeholder {
+    color: var(--content_p1);
+    opacity: 0.55;
+}
+
+.wme-addons-float-clear {
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-right: -3px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--content_p3, var(--content_p1));
+    font-size: 11px;
+    cursor: pointer;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+
+.wme-addons-float-search--has-text .wme-addons-float-clear { display: flex; }
+
+.wme-addons-float-clear:hover {
+    background: color-mix(in srgb, var(--primary) 18%, transparent);
+    color: var(--primary);
+}
+
+#wme-addons-float .wme-addons-float-clear:focus-visible {
+    box-shadow: 0 0 0 2px var(--primary) !important;
+}
+
+.wme-addons-float-message {
+    max-height: 0;
     opacity: 0;
-    pointer-events: none;
-    transform: translateX(-10px);
-    transition: opacity 0.25s ease 0.1s, transform 0.3s ease 0.1s;
+    padding: 0 8px;
+    border-top: 1px solid transparent;
+    overflow: hidden;
+    box-sizing: border-box;
+    font-size: 12px;
+    text-align: center;
+    color: var(--content_p1);
+    transition:
+        max-height 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        opacity 0.25s ease,
+        padding 0.35s cubic-bezier(0.22, 1, 0.36, 1),
+        border-color 0.25s ease;
 }
 
-#wme-addons-search-box.wme-search-open #wme-addons-search-input {
+.wme-addons-float-update {
+    display: grid;
+    grid-template-rows: 0fr;
+    opacity: 0;
+    visibility: hidden;
+    transition:
+        grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.25s ease,
+        visibility 0s linear 0.35s;
+}
+
+.wme-addons-float-update--visible {
+    grid-template-rows: 1fr;
     opacity: 1;
+    visibility: visible;
+    transition:
+        grid-template-rows 0.35s cubic-bezier(0.4, 0, 0.2, 1),
+        opacity 0.25s ease,
+        visibility 0s linear 0s;
+}
+
+.wme-addons-float-update-inner {
+    min-height: 0;
+    overflow: hidden;
+}
+
+.wme-addons-float-update-body {
+    padding: 8px;
+    border-top: 1px solid rgba(128,128,128,0.25);
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
+    font-size: 12px;
+    text-align: center;
+    color: var(--content_p1);
+}
+
+.wme-addons-float-update-title {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    line-height: 14px;
+    font-weight: 700;
+}
+
+.wme-addons-float-update-title i {
+    display: block;
+    flex-shrink: 0;
+    width: 14px;
+    height: 14px;
+    font-size: 14px;
+    line-height: 14px;
+    text-align: center;
+    color: var(--primary);
+}
+
+.wme-addons-float-update-version {
+    margin-top: 2px;
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+.wme-addons-float-update-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    margin-top: 8px;
+}
+
+#wme-addons-float button.wme-addons-btn,
+#wme-addons-changelog button.wme-addons-btn {
+    box-sizing: border-box;
+    height: 30px;
+    min-height: 30px;
+    margin: 0;
+    padding: 0 10px;
+    border: 1px solid var(--primary);
+    border-radius: 9px;
+    background: transparent;
+    color: var(--content_p1) !important;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 1;
+    cursor: pointer;
+    transition: box-shadow 0.2s ease, background 0.2s ease, transform 0.2s ease;
+}
+
+#wme-addons-float button.wme-addons-btn:hover,
+#wme-addons-changelog button.wme-addons-btn:hover {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    box-shadow: 0 0 5px var(--primary);
+}
+
+#wme-addons-float button.wme-addons-btn:active,
+#wme-addons-changelog button.wme-addons-btn:active {
+    transform: scale(0.97);
+}
+
+#wme-addons-float button.wme-addons-btn--primary,
+#wme-addons-changelog button.wme-addons-btn--primary {
+    background: var(--primary);
+    color: #fff !important;
+}
+
+#wme-addons-float button.wme-addons-btn--primary:hover,
+#wme-addons-changelog button.wme-addons-btn--primary:hover {
+    background: var(--primary);
+    filter: brightness(1.1);
+}
+
+#wme-addons-changelog {
+    position: fixed;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+    z-index: 99999999;
+}
+
+.wme-addons-changelog-card {
+    width: 360px;
+    max-width: calc(100vw - 24px);
+    max-height: calc(100vh - 24px);
+    overflow-y: auto;
+    box-sizing: border-box;
     pointer-events: auto;
-    transform: translateX(0);
+    background: var(--background_default);
+    color: var(--content_p1);
+    border: 1px solid var(--primary);
+    border-radius: 12px;
+    box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+    animation: wmeAddonsFloatIn 0.55s cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-#sidebar {
-    overflow: hidden !important;
+.wme-addons-changelog-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 12px 12px 14px;
+    border-bottom: 1px solid rgba(128,128,128,0.25);
 }
 
-#sidebar,
-#sidebar .tab-content,
-#sidebar .tab-pane,
-#sidebar #edit-panel,
-#sidebar .side-panel-section {
-    scrollbar-width: thin;                                   /* Firefox */
-    scrollbar-color: var(--content_p1) transparent;             /* Firefox */
+.wme-addons-changelog-badge {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    border: 1px solid var(--primary);
+    background: color-mix(in srgb, var(--primary) 14%, transparent);
+    color: var(--primary);
+    font-size: 16px;
 }
 
-/* Chrome, Edge, Opera, Safari */
-#sidebar ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+.wme-addons-changelog-heading {
+    flex: 1;
+    min-width: 0;
 }
 
-#sidebar ::-webkit-scrollbar-track {
+.wme-addons-changelog-title {
+    font-size: 15px;
+    font-weight: 700;
+}
+
+.wme-addons-changelog-version {
+    font-size: 11px;
+    opacity: 0.7;
+}
+
+#wme-addons-changelog button.wme-addons-changelog-close {
+    align-self: flex-start;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 28px;
+    height: 28px;
+    min-height: 28px;
+    margin: 0;
+    padding: 0;
+    border-radius: 8px;
     background: transparent;
-    border-radius: 999px;
-}
-
-#sidebar ::-webkit-scrollbar-thumb {
-    background-color: var(--content_p1);
-    border-radius: 999px;
-    border: 2px solid transparent;
-    background-clip: padding-box;
-    transition: background-color 0.2s ease;
-}
-
-#sidebar ::-webkit-scrollbar-thumb:hover {
-    background-color: var(--always_dark_content_default);
+    color: var(--content_p1) !important;
+    cursor: pointer;
+    outline: none;
     border: 1px solid transparent;
-    background-clip: padding-box;
+    transition: background 0.2s ease, color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease, transform 0.2s ease;
 }
 
-#sidebar ::-webkit-scrollbar-corner {
-    background: transparent;
+#wme-addons-changelog button.wme-addons-changelog-close i {
+    transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+#wme-addons-changelog button.wme-addons-changelog-close:hover,
+#wme-addons-changelog button.wme-addons-changelog-close:focus-visible {
+    background: color-mix(in srgb, var(--primary) 16%, transparent);
+    border-color: var(--primary);
+    color: var(--primary) !important;
+    box-shadow: 0 0 5px var(--primary);
+}
+
+#wme-addons-changelog button.wme-addons-changelog-close:hover i {
+    transform: rotate(90deg);
+}
+
+#wme-addons-changelog button.wme-addons-changelog-close:active {
+    transform: scale(0.92);
+}
+
+@keyframes wmeAddonsHeadlineGlow {
+    0%, 100% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--primary) 0%, transparent); }
+    50%      { box-shadow: 0 0 14px 2px color-mix(in srgb, var(--primary) 65%, transparent); }
+}
+
+.wme-addons-changelog-headline {
+    margin: 14px 12px 0;
+    padding: 12px 14px 14px;
+    border: 2px solid var(--primary);
+    border-radius: 12px;
+    background: linear-gradient(135deg,
+        color-mix(in srgb, var(--primary) 30%, transparent),
+        color-mix(in srgb, var(--primary) 8%, transparent));
+    animation: wmeAddonsHeadlineGlow 1.6s ease-in-out 0.5s 3;
+}
+
+.wme-addons-changelog-headline-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--primary);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 700;
+    line-height: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+.wme-addons-changelog-headline-text {
+    margin-top: 8px;
+    font-size: 16px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+
+.wme-addons-changelog-subtitle {
+    margin: 14px 14px 0;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    opacity: 0.6;
+}
+
+.wme-addons-changelog-list {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+    padding: 6px 12px 12px;
+    list-style: none;
+}
+
+.wme-addons-changelog-list li {
+    display: flex;
+    gap: 9px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    background: rgba(128,128,128,0.1);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+.wme-addons-changelog-list li i {
+    flex-shrink: 0;
+    margin-top: 2px;
+    color: var(--primary);
+}
+
+.wme-addons-changelog-footer {
+    padding: 0 12px 12px;
+}
+
+#wme-addons-changelog .wme-addons-changelog-footer button {
+    width: 100%;
+}
+
+.wme-addons-float-message--visible {
+    max-height: 80px;
+    opacity: 1;
+    padding: 7px 8px;
+    border-top-color: rgba(128,128,128,0.25);
+}
+
+.wme-addons-float-message i {
+    color: var(--primary);
+    margin-right: 6px;
 }
 
 #addons-settings > p {
@@ -281,36 +937,6 @@ margin-bottom: 10px;
 box-sizing: border-box;
 padding: 5px;
 width: 95%;
-}
-
-.counter--ZcIEX {
-background: var(--wz-chip-checked-background-color) !important;
-}
-/*
-.list-item-card-icon {
-background: var(--primary);
-}
-*/
-.list-item-card-icon-yellow-500
-{
-background-color: #ffc400;
-}
-.list-item-card-icon-orange-500 {
-background-color: #fd804b;
-}
-.list-item-card-icon-red-500 {
-background-color: #ff5252;
-}
-.titleWithIcon--Bxgz8>div:first-child {
-background: var(--primary) !important;
-}
-
-wz-user-box wz-caption {
-color: var(--primary) !important;
-}
-.container--wzXTu
-{
-display: none !important;
 }
 
 .auto-dom-help {
@@ -602,9 +1228,6 @@ background-color: var(--background_default);
     background-color: var(--background_default) !important;
     color: var(--content_p2) !important;
 }
-.leaflet-control-copyright a,.header-info a {
-    color: var(--primary-darker) !important;
-}
 [wz-theme="dark"] .leaflet-control-zoom, [wz-theme="dark"] .leaflet-control-zoom a {
     background-color: var(--background_default) !important;
     border: 1px solid var(--hairline) !important;
@@ -613,16 +1236,6 @@ background-color: var(--background_default);
  [wz-theme="dark"] .leaflet-control-zoom a:hover
 {
 background-color: #25282e !important;
-}
-.leaflet-container .leaflet-control.leaflet-control-layers input[type=checkbox]:checked+span::before
-{
-background-color: var(--primary-darker) !important;
-border-color: var(--primary-darker) !important;
-}
-.leaflet-container .leaflet-control.leaflet-control-layers label>span::before
-{
-background-color: var(--background_default) !important;
-border-color: var(--content_p2) !important;
 }
 [wz-theme="dark"] .issuesTrackerFooter--aPynT, [wz-theme="dark"] loadSection--ccfnj { background-color: var(--background_default)}
 [wz-theme="dark"] body { background-color: var(--background_default); color: var(--content_p1); }
@@ -665,6 +1278,7 @@ border-color: var(--content_p2) !important;
 [wz-theme="dark"] .history-item-coords { color: var(--content_p3) !important; }
 [wz-theme="dark"] .history-item:hover { background-color: var(--always_dark_background_default); }
 [wz-theme="dark"] .history-item.current { background-color:rgb(0, 0, 0) !important; }
+[wz-theme="dark"] [class*="header--"] {background-color: var(--background_default) !important;}
 [wz-theme="dark"] .nav-history-container > div > b, [wz-theme="dark"] .nav-history-container > div > ul { color: var(--content_p1) !important; }
 [wz-theme="dark"] .nav-tabs>li.active>a { background-color: var(--always_dark_inactive) !important; color: var(--content_p1) !important; }
 [wz-theme="dark"] .s-button.s-button--mercury { background-color: var(--always_dark_surface_default); }
@@ -845,10 +1459,19 @@ border-color: var(--content_p2) !important;
 [wz-theme="dark"] .wz-chat-header-btn .icon:hover { background-color: white !important; }
 
 
-.autocomplete--Od4Qq
-{
-    margin-top: 4px;
-    }
+/* numery domów zostają w jasnym wyglądzie (bez dark mode) */
+[wz-theme="dark"] .house-number-marker {
+--content_default: #202124;
+--content_p1: #3c4043;
+--content_p2: #5f6368;
+--content_p3: #80868b;
+--background_default: #ffffff !important;
+--background_variant: #f2f4f7 !important;
+--surface_default: #ffffff;
+--hairline: #e8eaed;
+color: var(--content_p1);
+color-scheme: light;
+}
 
 /* --- DARK MODE CSS END --- */
 
@@ -1160,9 +1783,110 @@ border-color: var(--content_p2) !important;
 
 `;
         document.head.appendChild(style);
+
+        const siteStyle = document.createElement('style');
+        siteStyle.id = 'wme-addons-site-styles';
+        siteStyle.textContent = `
+#sidebar {
+    overflow: hidden !important;
+}
+
+#sidebar,
+#sidebar .tab-content,
+#sidebar .tab-pane,
+#sidebar #edit-panel,
+#sidebar .side-panel-section {
+    scrollbar-width: thin;                                   /* Firefox */
+    scrollbar-color: var(--content_p1) transparent;             /* Firefox */
+}
+
+/* Chrome, Edge, Opera, Safari */
+#sidebar ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+#sidebar ::-webkit-scrollbar-track {
+    background: transparent;
+    border-radius: 999px;
+}
+
+#sidebar ::-webkit-scrollbar-thumb {
+    background-color: var(--content_p1);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+    transition: background-color 0.2s ease;
+}
+
+#sidebar ::-webkit-scrollbar-thumb:hover {
+    background-color: var(--always_dark_content_default);
+    border: 1px solid transparent;
+    background-clip: padding-box;
+}
+
+#sidebar ::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+.counter--ZcIEX {
+background: var(--wz-chip-checked-background-color) !important;
+}
+/*
+.list-item-card-icon {
+background: var(--primary);
+}
+*/
+.list-item-card-icon-yellow-500
+{
+background-color: #ffc400;
+}
+.list-item-card-icon-orange-500 {
+background-color: #fd804b;
+}
+.list-item-card-icon-red-500 {
+background-color: #ff5252;
+}
+.titleWithIcon--Bxgz8>div:first-child {
+background: var(--primary) !important;
+}
+
+wz-user-box wz-caption {
+color: var(--primary) !important;
+}
+.container--wzXTu
+{
+display: none !important;
+}
+
+.leaflet-control-copyright a,.header-info a {
+    color: var(--primary-darker) !important;
+}
+.leaflet-container .leaflet-control.leaflet-control-layers input[type=checkbox]:checked+span::before
+{
+background-color: var(--primary-darker) !important;
+border-color: var(--primary-darker) !important;
+}
+.leaflet-container .leaflet-control.leaflet-control-layers label>span::before
+{
+background-color: var(--background_default) !important;
+border-color: var(--content_p2) !important;
+}
+.autocomplete--Od4Qq
+{
+    margin-top: 4px;
     }
 
+`;
+        document.head.appendChild(siteStyle);
+        siteStyle.disabled = !masterEnabled;
+    }
+
+let originalWazeLogo = null;
+
 function replaceWazeLogo() {
+    if (!masterEnabled) return;
+
     const oldLogo = document.querySelector('img[slot="product-icon"][src*="waze-map-editor"]');
     if (oldLogo && !document.getElementById('logo-waze-dark')) {
         const newLogo = document.createElement('img');
@@ -1170,7 +1894,35 @@ function replaceWazeLogo() {
         newLogo.slot = 'product-icon';
         newLogo.src = 'https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/files/logo-waze.png';
         oldLogo.parentNode.replaceChild(newLogo, oldLogo);
+        originalWazeLogo = oldLogo;
     }
+}
+
+function restoreWazeLogo() {
+    const newLogo = document.getElementById('logo-waze-dark');
+    if (newLogo && originalWazeLogo) newLogo.parentNode.replaceChild(originalWazeLogo, newLogo);
+}
+
+function applyMasterAppearance() {
+    const root = document.documentElement;
+    const siteStyle = document.getElementById('wme-addons-site-styles');
+    if (siteStyle) siteStyle.disabled = !masterEnabled;
+
+    const profileItem = document.getElementById('wme-addons-profile-container');
+    if (profileItem) profileItem.style.display = masterEnabled ? '' : 'none';
+
+    if (masterEnabled) {
+        restoreColorFromStorage();
+        initCssVariables();
+        replaceWazeLogo();
+    } else {
+        ['--primary', '--primary_variant', '--primary-darker', '--wz-chip-checked-background-color']
+            .forEach(name => root.style.removeProperty(name));
+        root.removeAttribute('wz-theme');
+        restoreWazeLogo();
+        document.getElementById('wme-addons-country-warning')?.remove();
+    }
+    syncChatIframes();
 }
 
 addStyles();
@@ -1225,9 +1977,14 @@ setTimeout(replaceWazeLogo, 300);
     }
 
     function isSegmentInPoland(seg) {
+        const streetId = seg.attributes.primaryStreetID;
+        const cached = polandByStreet.get(streetId);
+        if (cached !== undefined) return cached;
         try {
             const addr = wmeSDK.DataModel.Segments.getAddress({ segmentId: seg.attributes.id });
-            return addr?.country?.abbr === 'PL';
+            const abbr = addr?.country?.abbr;
+            if (abbr && streetId > 0) polandByStreet.set(streetId, abbr === 'PL');
+            return abbr === 'PL';
         } catch (e) {
             return false;
         }
@@ -1389,7 +2146,7 @@ function showCountryWarning(fromName, toName) {
 
         if (!c || !c.abbr) return;
 
-        const enabled = readFlag(COUNTRY_WARNING_STORAGE_KEY);
+        const enabled = masterEnabled && readFlag(COUNTRY_WARNING_STORAGE_KEY);
 
         if (enabled && lastKnownCountryAbbr && lastKnownCountryAbbr !== c.abbr) {
             showCountryWarning(lastKnownCountryName || lastKnownCountryAbbr, c.name || c.abbr);
@@ -1400,50 +2157,14 @@ function showCountryWarning(fromName, toName) {
     }
 
     function shouldHighlight(seg) {
-        if (!isSegmentInPoland(seg)) return false;
         const attr = seg.attributes;
+        const required = getRequiredLock(attr);
+        if (required === null) return false;
 
-        function getEffectiveLock(attr) {
-            if (attr.lockRank !== null && attr.lockRank !== undefined) {
-                return attr.lockRank;
-            }
+        const rank = attr.rank ?? 0;
+        const lock = attr.lockRank ?? (rank === 1 || rank === 2 ? rank : 0);
 
-            const rank = attr.rank ?? 0;
-
-            if (rank === 0) return 0;
-            if (rank === 1) return 1;
-            if (rank === 2) return 2;
-
-            return 0;
-        }
-
-        const lock = attr.lockRank ?? getEffectiveLock(attr);
-        const roadType = attr.roadType;
-
-        // Główna
-        if (roadType === 2) return lock < 1;
-
-        // Wojewódzka
-        if (roadType === 7) return lock < 3;
-
-        // Krajowa
-        if (roadType === 6) return lock < 4;
-
-        // Zjazd
-        if (roadType === 4) return lock < 2;
-
-        // Autostrada / ekspresowa
-        if (roadType === 3) {
-            const isToll = attr.fwdToll || attr.revToll;
-
-            if (isToll) return lock < 5;
-            return lock < 4;
-        }
-
-        // Tor
-        if (roadType === 18) return lock < 2;
-
-        return false;
+        return lock < required && isSegmentInPoland(seg);
     }
         function getSpeedConfig() {
         const saved = localStorage.getItem(SPEED_CONFIG_STORAGE_KEY);
@@ -1461,6 +2182,42 @@ function showCountryWarning(fromName, toName) {
         localStorage.setItem(SPEED_CONFIG_STORAGE_KEY, JSON.stringify(config));
     }
 
+    // ---------- OPEN SETTINGS TAB ----------
+    function getUserscriptsNavItem() {
+        return document.querySelector('wz-navigation-item[data-for="userscript_tab"]');
+    }
+
+    function isUserscriptsTabOpen() {
+        const item = getUserscriptsNavItem();
+        if (!item) return false;
+        return item.hasAttribute('selected') && item.getAttribute('selected') !== 'false';
+    }
+
+    function openAddonsSettingsTab() {
+        if (!isUserscriptsTabOpen()) {
+            const navItem = getUserscriptsNavItem();
+            if (navItem) {
+                const navButton = navItem.shadowRoot?.querySelector('button.navigation-button') || navItem;
+                navButton.click();
+            }
+        }
+
+        let tries = 0;
+        const tryOpen = () => {
+            tries++;
+            const paneActive = addonsTabPane && addonsTabPane.isConnected &&
+                (addonsTabPane.classList.contains('active') || addonsTabPane.getClientRects().length > 0);
+            if (paneActive) return;
+
+            if (isUserscriptsTabOpen() && addonsTabLabel && addonsTabLabel.isConnected) {
+                addonsTabLabel.click();
+            }
+
+            if (tries < 20) setTimeout(tryOpen, 300);
+        };
+        setTimeout(tryOpen, 150);
+    }
+
     // ---------- SETTINGS TAB ----------
     function constructSettings() {
         if (!wmeSDK) return;
@@ -1468,6 +2225,8 @@ function showCountryWarning(fromName, toName) {
         wmeSDK.Sidebar.registerScriptTab().then(({ tabLabel, tabPane }) => {
             tabLabel.innerText = 'WME Addons';
             tabLabel.title = 'WME Addons Settings';
+            addonsTabLabel = tabLabel;
+            addonsTabPane = tabPane;
 
             tabPane.innerHTML = '<div id="addons-settings"></div>';
             const scriptContentPane = $('#addons-settings');
@@ -1583,9 +2342,9 @@ function showCountryWarning(fromName, toName) {
             <span>Show Low Locks Segments</span>
             <i class="fa fa-question-circle lock-help">
                <span class="lock-help-tip">
-                    <b>PL: Działa tylko w Polsce!</b><br>Podświetla segmenty, których poziom blokady jest niższy niż wymagany dla danego typu drogi. Kliknij przycisk obok "Zapisz", aby naprawić wszystkie widoczne na mapie.
+                    <b>PL: Działa tylko w Polsce!</b><br>Podświetla segmenty, których poziom blokady jest niższy niż wymagany dla danego typu drogi. Kliknij przycisk strzałki w dodatkowym oknie WME Addons, aby naprawić wszystkie widoczne na mapie.
                     <hr/>
-                    <b>EN: Works in Poland only!</b><br>Highlights segments whose lock level is lower than required for the given road type. Click the button next to "Save" to fix all segments visible on the map.
+                    <b>EN: Works in Poland only!</b><br>Highlights segments whose lock level is lower than required for the given road type. Click the arrow button in the additional WME Addons window to fix all visible segments on the map.
                </span>
 
             </i>
@@ -1775,7 +2534,7 @@ toolboxDiv.append(placeColorCheckbox);
                 PLACE_COLORS_ENABLED = placeColorCheckbox.prop('checked');
                 localStorage.setItem(PLACE_COLORS_STORAGE_KEY, PLACE_COLORS_ENABLED ? 'true' : 'false');
 
-                ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                PAGE.SDK_INITIALIZED.then(() => {
                     initPlaceColors();
                 });
             });
@@ -1817,8 +2576,6 @@ toolboxDiv.append(placeColorCheckbox);
 
 
 
-
-            // --- Dynamic Speed Config Panel ---
             const speedConfigContainer = $('<div id="speed-config-container" class="wme-addons-panel" style="display:none; margin-top:10px; font-size:12px;"></div>');
             toolboxDiv.append(speedConfigContainer);
 
@@ -1837,7 +2594,7 @@ toolboxDiv.append(placeColorCheckbox);
 
                 othersRow.find('input').on('input', function() {
                     localStorage.setItem(SPEED_OTHERS_COLOR_STORAGE_KEY, $(this).val());
-                    if (window.SPEED_LAYER_INSTANCE) initSpeedOverlay();
+                    if (window.SPEED_LAYER_INSTANCE) scheduleJob(scanJobs.speed);
                 });
                 list.append(othersRow);
 
@@ -1851,14 +2608,14 @@ toolboxDiv.append(placeColorCheckbox);
                     row.find('input').on('input', function() {
                         config[index].color = $(this).val();
                         saveSpeedConfig(config);
-                        if (window.SPEED_LAYER_INSTANCE) initSpeedOverlay();
+                        if (window.SPEED_LAYER_INSTANCE) scheduleJob(scanJobs.speed);
                     });
 
                     row.find('.btn-del-speed').on('click', function() {
                         config.splice(index, 1);
                         saveSpeedConfig(config);
                         renderSpeedConfig();
-                        if (window.SPEED_LAYER_INSTANCE) initSpeedOverlay();
+                        if (window.SPEED_LAYER_INSTANCE) scheduleJob(scanJobs.speed);
                     });
                     list.append(row);
                 });
@@ -1870,7 +2627,7 @@ toolboxDiv.append(placeColorCheckbox);
                         config.push({ speed: parseInt(newSpeed), color: '#ffffff' });
                         saveSpeedConfig(config);
                         renderSpeedConfig();
-                        if (window.SPEED_LAYER_INSTANCE) initSpeedOverlay();
+                        if (window.SPEED_LAYER_INSTANCE) scheduleJob(scanJobs.speed);
                     }
                 });
                 speedConfigContainer.append(addBtn);
@@ -1883,7 +2640,7 @@ toolboxDiv.append(placeColorCheckbox);
 
                 if (isEnabled) {
                     renderSpeedConfig();
-                    ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                    PAGE.SDK_INITIALIZED.then(() => {
                         initSpeedOverlay();
                     });
                 } else {
@@ -1898,7 +2655,7 @@ toolboxDiv.append(placeColorCheckbox);
             if (isSpeedEnabled) {
                 speedConfigContainer.show();
                 renderSpeedConfig();
-                ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                PAGE.SDK_INITIALIZED.then(() => {
                     initSpeedOverlay();
                 });
             }
@@ -1923,6 +2680,32 @@ toolboxDiv.append(placeColorCheckbox);
             oppOverlayCheckbox.prop('checked', OPP_ENABLED);
             lockOverlayCheckbox.prop('checked', LOCK_ENABLED);
 
+            const scanJobs = {
+                opp: () => window.OPP_SCAN?.(),
+                lock: () => window.LOCK_SCAN?.(),
+                speed: () => window.SPEED_SCAN?.(),
+                shield: () => window.SHIELD_SCAN?.(),
+                street: () => window.STREET_SEARCH_SCAN?.()
+            };
+
+            function registerScanEvents() {
+                if (window.SCAN_EVENTS_REGISTERED) return;
+                window.SCAN_EVENTS_REGISTERED = true;
+
+                const scanAll = () => Object.values(scanJobs).forEach(scheduleJob);
+                W.map.events.register("moveend", null, scanAll);
+                W.map.events.register("zoomend", null, scanAll);
+                let firstLoadDrawn = false;
+                wmeSDK.Events.on({
+                    eventName: 'wme-map-data-loaded',
+                    eventHandler: () => {
+                        if (firstLoadDrawn) return;
+                        firstLoadDrawn = true;
+                        scanAll();
+                    }
+                });
+            }
+
             // ---------- OPP Overlay Function ----------
             function initOPPOverlay() {
                 if (!window.W || !W.map || !W.model) {
@@ -1930,7 +2713,7 @@ toolboxDiv.append(placeColorCheckbox);
                     return;
                 }
 
-                if (!OPP_ENABLED) {
+                if (!OPP_ENABLED || !masterEnabled) {
                     window.OPP_LAYER_INSTANCE?.removeAllFeatures();
                     return;
                 }
@@ -1943,7 +2726,7 @@ toolboxDiv.append(placeColorCheckbox);
                 const layer = window.OPP_LAYER_INSTANCE;
 
      function scan() {
-        if (!layer || !OPP_ENABLED) {
+        if (!layer || !OPP_ENABLED || !masterEnabled) {
             layer?.removeAllFeatures();
             return;
         }
@@ -1954,11 +2737,10 @@ toolboxDiv.append(placeColorCheckbox);
         const iconSize = zoom >= 17 ? 50 : 40;
 
         const segments = Object.values(W.model.segments.objects);
+        const area = getDrawArea();
+        const features = [];
 
         segments.forEach(seg => {
-            const geom = seg.getOLGeometry();
-            if (!geom) return;
-            const points = geom.getVertices();
             const attr = seg.attributes;
 
             const isOPP =
@@ -1966,13 +2748,17 @@ toolboxDiv.append(placeColorCheckbox);
                 ((attr.revFlags === 1 || attr.revFlags === 5) && attr.revDirection);
             if (!isOPP) return;
 
+            const geom = seg.getOLGeometry();
+            if (!geom || !isInArea(geom, area)) return;
+            const points = geom.getVertices();
+
             // LINES OPP
             const lineFeature = new OpenLayers.Feature.Vector(
                 new OpenLayers.Geometry.LineString(points),
                 null,
                 { strokeColor: "#0000FF", strokeWidth: 15, strokeOpacity: 0.4, graphicZIndex: 3000 }
             );
-            layer.addFeatures([lineFeature]);
+            features.push(lineFeature);
 
 
             // IMG  OPP
@@ -1991,31 +2777,34 @@ toolboxDiv.append(placeColorCheckbox);
                         graphicZIndex: 9999995
                     }
                 );
-                layer.addFeatures([pointFeature]);
+                features.push(pointFeature);
             });
         });
+
+        layer.addFeatures(features);
     }
 
+    window.OPP_SCAN = scan;
     scan();
-    W.map.events.register("moveend", null, scan);
-    W.map.events.register("zoomend", null, scan);
+    registerScanEvents();
 }
 
 
-            // ---------- LOCK Overlay Function ----------
+            let blinkingFeatures = [];
+
             function initLockOverlay() {
                 if (!window.W || !W.map || !W.model) {
                     setTimeout(initLockOverlay, 500);
                     return;
                 }
 
-                if (!LOCK_ENABLED) {
+                if (!LOCK_ENABLED || !masterEnabled) {
                     if (window.LOCK_LAYER_INSTANCE) {
                         window.LOCK_LAYER_INSTANCE.removeAllFeatures();
                     }
 
                     if (window.LOCK_BLINK_ANIMATION) {
-                        cancelAnimationFrame(window.LOCK_BLINK_ANIMATION);
+                        clearTimeout(window.LOCK_BLINK_ANIMATION);
                         window.LOCK_BLINK_ANIMATION = null;
                     }
 
@@ -2031,10 +2820,8 @@ toolboxDiv.append(placeColorCheckbox);
 
                 const layer = window.LOCK_LAYER_INSTANCE;
 
-                let blinkingFeatures = [];
-
     function scan() {
-        if (!layer || !LOCK_ENABLED) {
+        if (!layer || !LOCK_ENABLED || !masterEnabled) {
             layer?.removeAllFeatures();
             blinkingFeatures = [];
             return;
@@ -2044,11 +2831,13 @@ toolboxDiv.append(placeColorCheckbox);
         blinkingFeatures = [];
 
         const segments = Object.values(W.model.segments.objects);
+        const area = getDrawArea();
+        const features = [];
 
         segments.forEach(seg => {
             const geom = seg.getOLGeometry();
 
-            if (!geom) return;
+            if (!geom || !isInArea(geom, area)) return;
 
             if (!shouldHighlight(seg)) return;
 
@@ -2098,9 +2887,10 @@ toolboxDiv.append(placeColorCheckbox);
                 }
             );
 
-            layer.addFeatures([lineFeature]);
+            features.push(lineFeature);
 
             if (shouldBlink) {
+                lineFeature.style.strokeOpacity = blinkOpacity();
                 blinkingFeatures.push(lineFeature);
             }
 
@@ -2134,79 +2924,59 @@ toolboxDiv.append(placeColorCheckbox);
                     }
                 );
 
-                layer.addFeatures([pointFeature]);
+                features.push(pointFeature);
             });
         });
 
-        layer.redraw();
+        layer.addFeatures(features);
     }
 
 
+    function blinkOpacity() {
+        return Math.floor(Date.now() / 400) % 2 === 0 ? 0.4 : 0;
+    }
+
     function animateBlink() {
-        if (!LOCK_ENABLED || !layer) {
+        if (!LOCK_ENABLED || !masterEnabled || !layer) {
             window.LOCK_BLINK_ANIMATION = null;
             return;
         }
 
 
-        const visible =
-            Math.floor(Date.now() / 400) % 2 === 0;
-
-        const opacity = visible ? 0.4 : 0;
+        const opacity = blinkOpacity();
 
         blinkingFeatures.forEach(feature => {
-            if (feature.style) {
+            if (feature.style && feature.style.strokeOpacity !== opacity) {
                 feature.style.strokeOpacity = opacity;
+                layer.drawFeature(feature);
             }
         });
 
-        layer.redraw();
-
         window.LOCK_BLINK_ANIMATION =
-            requestAnimationFrame(animateBlink);
+            setTimeout(animateBlink, 400 - (Date.now() % 400) + 5);
     }
 
     scan();
 
 
+    window.LOCK_SCAN = scan;
+
     if (!window.LOCK_BLINK_ANIMATION) {
-        window.LOCK_BLINK_ANIMATION =
-            requestAnimationFrame(animateBlink);
+        animateBlink();
     }
 
 
-    if (!window.LOCK_OVERLAY_EVENTS_REGISTERED) {
-
-        W.map.events.register(
-            "moveend",
-            null,
-            scan
-        );
-
-        W.map.events.register(
-            "zoomend",
-            null,
-            scan
-        );
-
-          W.map.events.register("moveend", null, () => {
-            const b = document.getElementById('fix-locks-btn');
-            if (b) b.style.display = isPoland() ? '' : 'none';
-        });
-
-
-        window.LOCK_OVERLAY_EVENTS_REGISTERED = true;
-    }
+    registerScanEvents();
 }
 
-                        // ---------- Speed Overlay Function ----------
+        // ---------- Speed Overlay Function ----------
             function initSpeedOverlay() {
                 if (!window.W || !W.map || !W.model) {
                     setTimeout(initSpeedOverlay, 500);
                     return;
                 }
 
-                const SPEED_ENABLED = readFlag(SPEED_OVERLAY_STORAGE_KEY);
+                const SPEED_ENABLED = masterEnabled && readFlag(SPEED_OVERLAY_STORAGE_KEY);
                 if (!SPEED_ENABLED) {
                     if (window.SPEED_LAYER_INSTANCE) {
                         window.SPEED_LAYER_INSTANCE.removeAllFeatures();
@@ -2222,7 +2992,7 @@ toolboxDiv.append(placeColorCheckbox);
                 const layer = window.SPEED_LAYER_INSTANCE;
 
                 function scan() {
-                    const currentEnabled = readFlag(SPEED_OVERLAY_STORAGE_KEY);
+                    const currentEnabled = masterEnabled && readFlag(SPEED_OVERLAY_STORAGE_KEY);
                     if (!layer || !currentEnabled) {
                         layer?.removeAllFeatures();
                         return;
@@ -2245,44 +3015,48 @@ toolboxDiv.append(placeColorCheckbox);
                     const config = getSpeedConfig();
                     const othersColor = localStorage.getItem(SPEED_OTHERS_COLOR_STORAGE_KEY) || '#000000';
                     const segments = Object.values(W.model.segments.objects);
+                    const area = getDrawArea();
+                    const colorBySpeed = new Map();
+                    config.forEach(c => { if (!colorBySpeed.has(c.speed)) colorBySpeed.set(c.speed, c.color); });
+                    const features = [];
 
                     segments.forEach(seg => {
                         const geom = seg.getOLGeometry();
-                        if (!geom) return;
+                        if (!geom || !isInArea(geom, area)) return;
                         const points = geom.getVertices();
                         const attr = seg.attributes;
 
                         // FWD
                         if (attr.fwdDirection && attr.fwdMaxSpeed !== null && attr.fwdMaxSpeed !== undefined) {
-                            const speedMatch = config.find(c => c.speed === attr.fwdMaxSpeed);
-                            const colorToUse = speedMatch ? speedMatch.color : othersColor;
+                            const colorToUse = colorBySpeed.get(attr.fwdMaxSpeed) ?? othersColor;
                             const fwdPoints = shiftGeometry(points, coordinateOffset, false);
                             const fwdLine = new OpenLayers.Feature.Vector(
                                 new OpenLayers.Geometry.LineString(fwdPoints),
                                 null,
                                 { strokeColor: colorToUse, strokeWidth: 3, strokeOpacity: 0.7, graphicZIndex: 3001 }
                             );
-                            layer.addFeatures([fwdLine]);
+                            features.push(fwdLine);
                         }
 
                         // REV
                         if (attr.revDirection && attr.revMaxSpeed !== null && attr.revMaxSpeed !== undefined) {
-                            const speedMatch = config.find(c => c.speed === attr.revMaxSpeed);
-                            const colorToUse = speedMatch ? speedMatch.color : othersColor;
+                            const colorToUse = colorBySpeed.get(attr.revMaxSpeed) ?? othersColor;
                             const revPoints = shiftGeometry(points, coordinateOffset, true);
                             const revLine = new OpenLayers.Feature.Vector(
                                 new OpenLayers.Geometry.LineString(revPoints),
                                 null,
                                 { strokeColor: colorToUse, strokeWidth: 3, strokeOpacity: 0.7, graphicZIndex: 3001 }
                             );
-                            layer.addFeatures([revLine]);
+                            features.push(revLine);
                         }
                     });
+
+                    layer.addFeatures(features);
                 }
 
+                window.SPEED_SCAN = scan;
                 scan();
-                W.map.events.register("moveend", null, scan);
-                W.map.events.register("zoomend", null, scan);
+                registerScanEvents();
             }
 
             let SHIELD_ENABLED = readFlag(SHIELD_STORAGE_KEY);
@@ -2361,7 +3135,7 @@ toolboxDiv.append(placeColorCheckbox);
                     return;
                 }
 
-                if (!SHIELD_ENABLED) {
+                if (!SHIELD_ENABLED || !masterEnabled) {
                     window.SHIELD_LAYER_INSTANCE?.removeAllFeatures();
                     return;
                 }
@@ -2394,7 +3168,7 @@ toolboxDiv.append(placeColorCheckbox);
                 }
 
                 function scan() {
-                    if (!layer || !SHIELD_ENABLED) {
+                    if (!layer || !SHIELD_ENABLED || !masterEnabled) {
                         layer?.removeAllFeatures();
                         return;
                     }
@@ -2411,12 +3185,14 @@ toolboxDiv.append(placeColorCheckbox);
                     const shieldAlongPx = zoom >= 17 ? 70 : 55;
                     const shieldAlong = shieldAlongPx * resolution;
 
+                    const area = getDrawArea();
+
                     Object.values(W.model.segments.objects).forEach(seg => {
                         const urls = getSegmentShieldUrls(seg.attributes);
                         if (urls.length === 0) return;
 
                         const geom = seg.getOLGeometry();
-                        if (!geom) return;
+                        if (!geom || !isInArea(geom, area)) return;
                         const points = geom.getVertices();
                         if (!points || points.length < 2) return;
 
@@ -2461,11 +3237,7 @@ toolboxDiv.append(placeColorCheckbox);
                 window.SHIELD_SCAN = scan;
                 scan();
 
-                if (!window.SHIELD_EVENTS_REGISTERED) {
-                    W.map.events.register("moveend", null, () => window.SHIELD_SCAN?.());
-                    W.map.events.register("zoomend", null, () => window.SHIELD_SCAN?.());
-                    window.SHIELD_EVENTS_REGISTERED = true;
-                }
+                registerScanEvents();
             }
 
             // ---------- Street Search ----------
@@ -2621,7 +3393,7 @@ toolboxDiv.append(placeColorCheckbox);
 
             function paintVenueLabelRects() {
                 if (!window.W || !W.map || !W.model || !W.model.venues) return;
-                if (!VENUE_LABEL_BG) return;
+                if (!VENUE_LABEL_BG || !masterEnabled) return;
                 if (!PLACE_COLORS_ENABLED && !(STREET_SEARCH_ENABLED && streetSearchQuery)) return;
 
                 const searching = STREET_SEARCH_ENABLED && !!streetSearchQuery;
@@ -2631,6 +3403,8 @@ toolboxDiv.append(placeColorCheckbox);
                 const NS = 'http://www.w3.org/2000/svg';
                 let scanned = 0;
                 let painted = 0;
+
+                const toPaint = [];
 
                 getVenueLabelRoots().forEach(root => {
                     root.querySelectorAll('text').forEach(textEl => {
@@ -2647,6 +3421,11 @@ toolboxDiv.append(placeColorCheckbox);
                         }
                         if (!box || box.width <= 0 || box.height <= 0) return;
 
+                        toPaint.push({ textEl, box, bg });
+                    });
+                });
+
+                toPaint.forEach(({ textEl, box, bg }) => {
                         const parent = textEl.parentNode;
                         if (!parent) return;
 
@@ -2679,12 +3458,22 @@ toolboxDiv.append(placeColorCheckbox);
                         textEl.style.setProperty('stroke', 'none', 'important');
 
                         painted++;
-                    });
                 });
 
                 if (painted === 0) {
                     console.debug('[WME Addons] tło nazw: <text> znalezione =', scanned, ', dopasowane do nazw miejsc =', painted);
                 }
+            }
+
+            function clearVenueLabelRects() {
+                clearTimeout(labelRectTimer);
+                getVenueLabelRoots().forEach(root => {
+                    root.querySelectorAll(`[${LABEL_RECT_ATTR}]`).forEach(rect => {
+                        const textEl = rect.nextElementSibling;
+                        if (textEl) ['fill', 'fill-opacity', 'stroke'].forEach(p => textEl.style.removeProperty(p));
+                        rect.remove();
+                    });
+                });
             }
 
             function scheduleLabelRects() {
@@ -2707,7 +3496,7 @@ toolboxDiv.append(placeColorCheckbox);
 
             function applyVenueAreaStyles() {
                 if (!window.W || !W.map || !W.model || !W.model.venues || !wmeSDK) return;
-                if (!PLACE_COLORS_ENABLED && !(STREET_SEARCH_ENABLED && streetSearchQuery)) {
+                if (!masterEnabled || (!PLACE_COLORS_ENABLED && !(STREET_SEARCH_ENABLED && streetSearchQuery))) {
                     const st0 = document.getElementById('wme-addons-place-style');
                     if (st0 && st0.textContent) st0.textContent = '';
                     return;
@@ -2766,15 +3555,16 @@ toolboxDiv.append(placeColorCheckbox);
                 if (st.textContent !== css) st.textContent = css;
             }
 
-            let areaMicrotaskQueued = false;
-
             function scheduleVenueAreaStyles() {
-                if (areaMicrotaskQueued) return;
-                areaMicrotaskQueued = true;
-                queueMicrotask(() => {
-                    areaMicrotaskQueued = false;
-                    applyVenueAreaStyles();
-                });
+                scheduleJob(applyVenueAreaStyles);
+            }
+
+            function onVenueMutations(mutations) {
+                const isOwn = node => node.nodeType === 1 && node.hasAttribute(LABEL_RECT_ATTR);
+                const external = mutations.some(m =>
+                    Array.from(m.addedNodes).some(n => !isOwn(n)) ||
+                    Array.from(m.removedNodes).some(n => !isOwn(n)));
+                if (external) scheduleVenueAreaStyles();
             }
 
             function registerPlaceAreaEvents() {
@@ -2801,7 +3591,7 @@ toolboxDiv.append(placeColorCheckbox);
                 try {
                     const layer = W.map.getLayerByUniqueName('landmarks');
                     const target = layer?.div || layer?.renderer?.rendererRoot || W.map.div;
-                    new MutationObserver(scheduleVenueAreaStyles).observe(target, {
+                    new MutationObserver(onVenueMutations).observe(target, {
                         childList: true,
                         subtree: true
                     });
@@ -2832,11 +3622,19 @@ toolboxDiv.append(placeColorCheckbox);
                 return names;
             }
 
+            const normalizedNames = new Map();
+
             function normalizeStreetName(s) {
-                return (s || '')
-                    .toLocaleLowerCase('pl')
-                    .replace(/^(ul|al|pl|os)\.\s*/, '')
-                    .replace(/^(ulica|aleja|plac|osiedle)\s+/, '');
+                let result = normalizedNames.get(s);
+                if (result === undefined) {
+                    result = (s || '')
+                        .toLocaleLowerCase('pl')
+                        .replace(/^(ul|al|pl|os)\.\s*/, '')
+                        .replace(/^(ulica|aleja|plac|osiedle)\s+/, '');
+                    if (normalizedNames.size > 5000) normalizedNames.clear();
+                    normalizedNames.set(s, result);
+                }
+                return result;
             }
 
             function segmentMatchesQuery(attr, query) {
@@ -2947,7 +3745,7 @@ toolboxDiv.append(placeColorCheckbox);
 
                 let timer = null;
                 const reapply = () => {
-                    if (!STREET_SEARCH_ENABLED || !streetSearchQuery) return;
+                    if (!masterEnabled || !STREET_SEARCH_ENABLED || !streetSearchQuery) return;
                     clearTimeout(timer);
                     timer = setTimeout(() => applyVenueAreaDomHighlight(streetSearchQuery), 250);
                 };
@@ -2956,66 +3754,430 @@ toolboxDiv.append(placeColorCheckbox);
                 wmeSDK.Events.on({ eventName: 'wme-map-mouse-move', eventHandler: reapply });
             }
 
-            function mountStreetSearchUI() {
-                if (document.getElementById('wme-addons-search-box')) return;
+            // ---------- FLOAT ISLAND ----------
+            const FLOAT_POSITION_STORAGE_KEY = 'wme-addons-float-position';
+            const FLOAT_WIDTH = 240;
+            const FLOAT_MARGIN = 12;
+            const FLOAT_BOTTOM_MARGIN = 24;
+            const FLOAT_DEFAULT_TOP = 80;
+            const FLOAT_DRAG_THRESHOLD = 5;
+            let floatOpen = masterEnabled;
+            let powerBusy = false;
+            const FLOAT_ANIM_MS = 380;
+            let floatPosition = null;
+            try {
+                const saved = JSON.parse(localStorage.getItem(FLOAT_POSITION_STORAGE_KEY));
+                if (saved && Number.isFinite(saved.x) && Number.isFinite(saved.y)) floatPosition = saved;
+            } catch (e) {}
 
-                const host = document.querySelector('wz-page-content');
-                if (!host) {
-                    setTimeout(mountStreetSearchUI, 500);
+            function getFloatState() {
+                const streetSearch = !!STREET_SEARCH_ENABLED;
+                const lockFix = !!LOCK_ENABLED && isPoland();
+                return { streetSearch, lockFix };
+            }
+
+            function applyMasterFeatures() {
+                applyMasterAppearance();
+
+                if (masterEnabled) {
+                    initOPPOverlay();
+                    initSpeedOverlay();
+                    initShieldOverlay();
+                    initLockOverlay();
+                    initStreetSearch();
+                    initPlaceColors();
+                    checkCountryChange();
+                    forceEnableFeedSync();
+                    if (!availableUpdate) checkForNewVersion();
                     return;
                 }
-                if (getComputedStyle(host).position === 'static') {
-                    host.style.position = 'relative';
+
+                ['OPP', 'SPEED', 'SHIELD', 'LOCK', 'STREET_SEARCH'].forEach(name => {
+                    window[`${name}_LAYER_INSTANCE`]?.removeAllFeatures();
+                });
+                if (window.LOCK_BLINK_ANIMATION) {
+                    clearTimeout(window.LOCK_BLINK_ANIMATION);
+                    window.LOCK_BLINK_ANIMATION = null;
                 }
+                clearTimeout(streetSearchDebounce);
+                clearVenueAreaDomHighlight();
+                applyVenueAreaStyles();
+                clearVenueLabelRects();
+            }
+
+            function syncPowerButton(btn, on) {
+                btn.classList.toggle('wme-addons-feature-enabled', on);
+                btn.setAttribute('aria-checked', on ? 'true' : 'false');
+                btn.title = on ? 'Turn WME Addons off' : 'Turn WME Addons on';
+            }
+
+            function toggleMaster() {
+                if (powerBusy) return;
+                powerBusy = true;
+
+                const turnOn = !masterEnabled;
+                const box = document.getElementById('wme-addons-float');
+                localStorage.setItem(MASTER_STORAGE_KEY, turnOn ? 'true' : 'false');
+                syncPowerButton(box.querySelector('#wme-addons-float-toggle'), turnOn);
+                box.wmeAddonsHoldTop?.();
+
+                const finish = () => {
+                    powerBusy = false;
+                    box.wmeAddonsReleaseTop?.();
+                };
+
+                if (turnOn) {
+                    masterEnabled = true;
+                    applyMasterFeatures();
+                    requestAnimationFrame(() => requestAnimationFrame(() => {
+                        floatOpen = true;
+                        updateAddonsFloat();
+                        setTimeout(finish, FLOAT_ANIM_MS);
+                    }));
+                } else {
+                    floatOpen = false;
+                    updateAddonsFloat();
+                    setTimeout(() => {
+                        masterEnabled = false;
+                        applyMasterFeatures();
+                        finish();
+                    }, FLOAT_ANIM_MS);
+                }
+            }
+
+            function buildAddonsFloat() {
+                const host = document.querySelector('wz-page-content');
+                if (!host) return null;
+                if (getComputedStyle(host).position === 'static') host.style.position = 'relative';
 
                 const box = document.createElement('div');
-                box.id = 'wme-addons-search-box';
+                box.id = 'wme-addons-float';
+                box.className = 'wme-addons-float wme-addons-float--collapsed';
+                box.style.setProperty('--wme-addons-float-width', `${FLOAT_WIDTH}px`);
                 box.innerHTML = `
-        <button type="button" id="wme-addons-search-icon" title="Street Search Highlighter">
-            <i class="fa fa-search"></i>
-        </button>
-        <input type="text" id="wme-addons-search-input" placeholder="Street name..." autocomplete="off" spellcheck="false">
-    `;
+                    <div class="wme-addons-float-header">
+                        <div class="wme-addons-float-title-wrap">
+                            <i class="fa fa-arrows wme-addons-float-drag" title="Drag to move" aria-hidden="true"></i>
+                            <span class="wme-addons-float-title">WME Addons</span>
+                        </div>
+                        <div class="wme-addons-float-actions">
+                            <button type="button" id="wme-addons-float-settings" title="WME Addons Settings" aria-label="WME Addons Settings"><i class="fa fa-sliders"></i></button>
+                            <button type="button" id="wme-addons-float-toggle" class="wme-addons-float-power" role="switch" aria-label="WME Addons ON/OFF"><i class="fa fa-power-off"></i></button>
+                        </div>
+                    </div>
+                    <div class="wme-addons-float-collapse"><div class="wme-addons-float-collapse-inner"><div class="wme-addons-float-body">
+                        <div class="wme-addons-float-search">
+                            <i class="fa fa-search"></i>
+                            <input type="text" id="wme-addons-float-search-input" placeholder="Street name..." autocomplete="off" spellcheck="false">
+                            <button type="button" id="wme-addons-float-search-clear" class="wme-addons-float-clear" title="Clear" aria-label="Clear"><i class="fa fa-times"></i></button>
+                        </div>
+                        <button type="button" id="wme-addons-float-fix" class="wme-addons-float-fix" title="Raise low lock segments" aria-label="Raise low lock segments">
+                            <span class="wme-addons-float-fix-icon"></span>
+                        </button>
+                    </div></div></div>
+                    <div class="wme-addons-float-message" role="status" aria-live="polite"></div>
+                    <div class="wme-addons-float-update" role="status"><div class="wme-addons-float-update-inner"><div class="wme-addons-float-update-body">
+                        <div class="wme-addons-float-update-title"></div>
+                        <div class="wme-addons-float-update-version"></div>
+                        <div class="wme-addons-float-update-actions">
+                            <button type="button" class="wme-addons-btn wme-addons-update-later">Later</button>
+                            <button type="button" class="wme-addons-btn wme-addons-btn--primary wme-addons-update-now">Update</button>
+                        </div>
+                    </div></div></div>
+                `;
                 host.appendChild(box);
 
-                const icon = box.querySelector('#wme-addons-search-icon');
-                const input = box.querySelector('#wme-addons-search-input');
+                const header = box.querySelector('.wme-addons-float-header');
+                const settingsBtn = box.querySelector('#wme-addons-float-settings');
+                const toggleBtn = box.querySelector('#wme-addons-float-toggle');
+                const fixBtn = box.querySelector('#wme-addons-float-fix');
+                const input = box.querySelector('#wme-addons-float-search-input');
+                const clearBtn = box.querySelector('#wme-addons-float-search-clear');
+                const searchBox = box.querySelector('.wme-addons-float-search');
+                const messageEl = box.querySelector('.wme-addons-float-message');
 
-                function setOpen(open) {
-                    box.classList.toggle('wme-search-open', open);
-                    if (open) {
-                        setTimeout(() => input.focus(), 250);
-                    } else {
-                        input.value = '';
-                        streetSearchQuery = '';
-                        window.STREET_SEARCH_SCAN?.();
-                    }
+                const clamp = (v, min, max) => Math.min(Math.max(v, min), Math.max(min, max));
+
+                function getBounds() {
+                    const r = host.getBoundingClientRect();
+                    return {
+                        rect: r,
+                        left: Math.max(0, -r.left) + FLOAT_MARGIN,
+                        right: Math.min(r.width, window.innerWidth - r.left) - FLOAT_MARGIN,
+                        top: Math.max(0, -r.top) + FLOAT_MARGIN,
+                        bottom: Math.min(r.height, window.innerHeight - r.top) - FLOAT_BOTTOM_MARGIN
+                    };
                 }
 
-                icon.addEventListener('click', () => setOpen(!box.classList.contains('wme-search-open')));
+                let heldTop = null;
+
+                function layout() {
+                    const b = getBounds();
+                    if (b.rect.width === 0 || b.rect.height === 0) return;
+                    const w = box.offsetWidth;
+                    const h = box.offsetHeight;
+                    const freeX = Math.max(0, b.right - b.left - w);
+                    const freeY = Math.max(0, b.bottom - b.top - h);
+                    const x = floatPosition ? clamp(floatPosition.x, 0, 1) : 0.5;
+                    const y = floatPosition
+                        ? b.top + clamp(floatPosition.y, 0, 1) * freeY
+                        : clamp(FLOAT_DEFAULT_TOP - b.rect.top, b.top, b.bottom - h);
+                    box.style.left = `${b.left + x * freeX}px`;
+                    box.style.top = `${heldTop === null ? y : clamp(heldTop, b.top, b.bottom - h)}px`;
+                }
+
+                let drag = null;
+                let suppressClick = false;
+
+                function onPointerMove(e) {
+                    if (!drag || e.pointerId !== drag.id) return;
+                    if (!drag.moved) {
+                        if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < FLOAT_DRAG_THRESHOLD) return;
+                        drag.moved = true;
+                        box.classList.add('wme-addons-float--dragging');
+                    }
+                    const b = getBounds();
+                    const w = box.offsetWidth;
+                    const h = box.offsetHeight;
+                    const left = clamp(drag.left + (e.clientX - drag.startX), b.left, b.right - w);
+                    const top = clamp(drag.top + (e.clientY - drag.startY), b.top, b.bottom - h);
+                    const freeX = Math.max(0, b.right - b.left - w);
+                    const freeY = Math.max(0, b.bottom - b.top - h);
+                    floatPosition = {
+                        x: freeX > 0 ? clamp((left - b.left) / freeX, 0, 1) : 0.5,
+                        y: freeY > 0 ? clamp((top - b.top) / freeY, 0, 1) : 0
+                    };
+                    box.style.left = `${left}px`;
+                    box.style.top = `${top}px`;
+                }
+
+                function stopDragListeners() {
+                    window.removeEventListener('pointermove', onPointerMove);
+                    window.removeEventListener('pointerup', onPointerUp);
+                    window.removeEventListener('pointercancel', onPointerUp);
+                }
+
+                function onPointerUp(e) {
+                    if (!drag || e.pointerId !== drag.id) return;
+                    const moved = drag.moved;
+                    drag = null;
+                    stopDragListeners();
+                    box.classList.remove('wme-addons-float--dragging');
+                    if (!moved) return;
+                    localStorage.setItem(FLOAT_POSITION_STORAGE_KEY, JSON.stringify(floatPosition));
+                    void box.offsetWidth;
+                    layout();
+                    suppressClick = true;
+                    setTimeout(() => { suppressClick = false; }, 0);
+                }
+
+                header.addEventListener('pointerdown', e => {
+                    if (e.button !== 0 || e.target.closest('button') || drag) return;
+                    e.preventDefault();
+                    drag = { id: e.pointerId, startX: e.clientX, startY: e.clientY, left: box.offsetLeft, top: box.offsetTop, moved: false };
+                    window.addEventListener('pointermove', onPointerMove);
+                    window.addEventListener('pointerup', onPointerUp);
+                    window.addEventListener('pointercancel', onPointerUp);
+                });
+
+                box.addEventListener('click', e => {
+                    if (!suppressClick) return;
+                    e.stopPropagation();
+                    e.preventDefault();
+                }, true);
+
+                settingsBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    openAddonsSettingsTab();
+                });
+
+                let updateStarted = false;
+                const updateTitle = box.querySelector('.wme-addons-float-update-title');
+                const updateVersion = box.querySelector('.wme-addons-float-update-version');
+                const laterBtn = box.querySelector('.wme-addons-update-later');
+                const updateBtn = box.querySelector('.wme-addons-update-now');
+
+                box.wmeAddonsRenderUpdate = () => {
+                    const visible = floatOpen && !!availableUpdate && availableUpdate !== dismissedUpdate;
+                    if (availableUpdate) {
+                        updateTitle.innerHTML = `<i class="fa fa-arrow-circle-up"></i>${updateStarted ? 'Almost done' : 'Newer version available'}`;
+                        updateVersion.textContent = updateStarted
+                            ? 'Install it, then refresh the page'
+                            : `${INSTALLED_VERSION} → ${availableUpdate}`;
+                        updateBtn.textContent = updateStarted ? 'Refresh' : 'Update';
+                    }
+                    box.querySelector('.wme-addons-float-update').classList.toggle('wme-addons-float-update--visible', visible);
+                };
+
+                laterBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    dismissedUpdate = availableUpdate;
+                    updateStarted = false;
+                    box.wmeAddonsRenderUpdate();
+                });
+
+                updateBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    if (updateStarted) {
+                        window.location.reload();
+                        return;
+                    }
+                    window.open(UPDATE_URL, '_blank', 'noopener');
+                    updateStarted = true;
+                    box.wmeAddonsRenderUpdate();
+                });
+
+                syncPowerButton(toggleBtn, masterEnabled);
+                toggleBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    toggleMaster();
+                });
+
+                fixBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    runLockFix();
+                });
+
+                Object.entries({
+                    'border': '0',
+                    'border-radius': '0',
+                    'outline': 'none',
+                    'box-shadow': 'none',
+                    'background': 'transparent',
+                    'margin': '0',
+                    'padding': '0',
+                    'height': '100%',
+                    'min-height': '0',
+                    'transition': 'none'
+                }).forEach(([prop, value]) => input.style.setProperty(prop, value, 'important'));
 
                 ['keydown', 'keypress', 'keyup'].forEach(evt => {
                     input.addEventListener(evt, e => e.stopPropagation());
                 });
 
-                input.addEventListener('keydown', e => {
-                    if (e.key === 'Escape') setOpen(false);
-                });
+                function syncClearBtn() {
+                    searchBox.classList.toggle('wme-addons-float-search--has-text', !!input.value);
+                }
 
                 input.addEventListener('input', () => {
+                    syncClearBtn();
                     clearTimeout(streetSearchDebounce);
                     streetSearchDebounce = setTimeout(() => {
                         streetSearchQuery = input.value;
                         window.STREET_SEARCH_SCAN?.();
                     }, 120);
                 });
+
+                clearBtn.addEventListener('click', e => {
+                    e.stopPropagation();
+                    input.value = '';
+                    syncClearBtn();
+                    clearTimeout(streetSearchDebounce);
+                    streetSearchQuery = '';
+                    window.STREET_SEARCH_SCAN?.();
+                    input.focus();
+                });
+
+                let messageTimer = null;
+                const showFloatMessage = text => {
+                    clearTimeout(messageTimer);
+                    messageEl.innerHTML = '<i class="fa fa-info-circle"></i><span></span>';
+                    messageEl.querySelector('span').textContent = text;
+                    messageEl.classList.add('wme-addons-float-message--visible');
+                    layout();
+                    messageTimer = setTimeout(() => {
+                        messageEl.classList.remove('wme-addons-float-message--visible');
+                        layout();
+                    }, 3000);
+                };
+                box.wmeAddonsShowMessage = showFloatMessage;
+                window.WME_ADDONS_FLOAT_MESSAGE = showFloatMessage;
+
+                const resizeObserver = new ResizeObserver(layout);
+                resizeObserver.observe(host);
+                resizeObserver.observe(box);
+                window.addEventListener('resize', layout);
+
+                box.wmeAddonsLayout = layout;
+                box.wmeAddonsHoldTop = () => { heldTop = box.offsetTop; };
+                box.wmeAddonsReleaseTop = () => {
+                    if (heldTop === null) return;
+                    heldTop = null;
+                    if (floatPosition) {
+                        const b = getBounds();
+                        const freeY = Math.max(0, b.bottom - b.top - box.offsetHeight);
+                        floatPosition.y = freeY > 0 ? clamp((box.offsetTop - b.top) / freeY, 0, 1) : 0;
+                        localStorage.setItem(FLOAT_POSITION_STORAGE_KEY, JSON.stringify(floatPosition));
+                    }
+                    layout();
+                };
+                box.wmeAddonsReset = () => {
+                    floatPosition = null;
+                    localStorage.removeItem(FLOAT_POSITION_STORAGE_KEY);
+                    localStorage.removeItem(SEARCH_POSITION_STORAGE_KEY);
+                    void box.offsetWidth;
+                    layout();
+                };
+                box.wmeAddonsCleanup = () => {
+                    resizeObserver.disconnect();
+                    window.removeEventListener('resize', layout);
+                    stopDragListeners();
+                    clearTimeout(messageTimer);
+                    if (window.WME_ADDONS_FLOAT_MESSAGE === showFloatMessage) {
+                        delete window.WME_ADDONS_FLOAT_MESSAGE;
+                    }
+                };
+
+                layout();
+                return box;
             }
 
-            function removeStreetSearchUI() {
-                document.getElementById('wme-addons-search-box')?.remove();
-                streetSearchQuery = '';
-                window.STREET_SEARCH_LAYER_INSTANCE?.removeAllFeatures();
-                clearVenueAreaDomHighlight();
+            function updateAddonsFloat() {
+                const state = getFloatState();
+
+                let box = document.getElementById('wme-addons-float');
+                if (!box) {
+                    box = buildAddonsFloat();
+                    if (!box) {
+                        setTimeout(updateAddonsFloat, 500);
+                        return;
+                    }
+                }
+
+                box.classList.toggle('wme-addons-float--street', state.streetSearch);
+                box.classList.toggle('wme-addons-float--lock', state.lockFix);
+
+                const body = box.querySelector('.wme-addons-float-body');
+                if (body) {
+                    const items = Array.from(body.children).filter(el => getComputedStyle(el).display !== 'none');
+                    const columns = items.map(el =>
+                        items.length > 1 && el.classList.contains('wme-addons-float-fix')
+                            ? '36px'
+                            : 'minmax(0, 1fr)'
+                    );
+                    body.style.gridTemplateColumns = columns.length ? columns.join(' ') : 'minmax(0, 1fr)';
+                }
+
+                if (!state.streetSearch) {
+                    const input = box.querySelector('#wme-addons-float-search-input');
+                    if (input) input.value = '';
+                    box.querySelector('.wme-addons-float-search')?.classList.remove('wme-addons-float-search--has-text');
+                }
+
+                if (window.W && W.map && W.map.events && !window.WME_ADDONS_FLOAT_EVENTS) {
+                    window.WME_ADDONS_FLOAT_EVENTS = true;
+                    W.map.events.register('moveend', null, updateAddonsFloat);
+                }
+
+                const collapsed = !floatOpen || !(state.streetSearch || state.lockFix);
+                if (collapsed) {
+                    box.querySelector('.wme-addons-float-message')?.classList.remove('wme-addons-float-message--visible');
+                }
+                box.classList.toggle('wme-addons-float--collapsed', collapsed);
+                box.wmeAddonsRenderUpdate?.();
+                window.WME_ADDONS_SHOW_UPDATE = updateAddonsFloat;
+
+                box.wmeAddonsLayout?.();
             }
 
             function initStreetSearch() {
@@ -3024,8 +4186,8 @@ toolboxDiv.append(placeColorCheckbox);
                     return;
                 }
 
-                if (!STREET_SEARCH_ENABLED) {
-                    removeStreetSearchUI();
+                if (!STREET_SEARCH_ENABLED || !masterEnabled) {
+                    updateAddonsFloat();
                     return;
                 }
 
@@ -3038,18 +4200,19 @@ toolboxDiv.append(placeColorCheckbox);
 
                 function scan() {
                     layer.removeAllFeatures();
-                    if (!STREET_SEARCH_ENABLED || !streetSearchQuery) {
+                    if (!masterEnabled || !STREET_SEARCH_ENABLED || !streetSearchQuery) {
                         clearVenueAreaDomHighlight();
                         return;
                     }
 
                     const features = [];
+                    const area = getDrawArea();
 
                     Object.values(W.model.segments.objects).forEach(seg => {
                         if (!segmentMatchesQuery(seg.attributes, streetSearchQuery)) return;
 
                         const geom = seg.getOLGeometry();
-                        if (!geom) return;
+                        if (!geom || !isInArea(geom, area)) return;
                         const points = geom.getVertices();
                         if (!points || points.length < 2) return;
 
@@ -3072,14 +4235,10 @@ toolboxDiv.append(placeColorCheckbox);
 
                 window.STREET_SEARCH_SCAN = scan;
 
-                if (!window.STREET_SEARCH_EVENTS_REGISTERED) {
-                    W.map.events.register("moveend", null, () => window.STREET_SEARCH_SCAN?.());
-                    W.map.events.register("zoomend", null, () => window.STREET_SEARCH_SCAN?.());
-                    window.STREET_SEARCH_EVENTS_REGISTERED = true;
-                }
+                registerScanEvents();
 
                 registerVenueDomHighlightEvents();
-                mountStreetSearchUI();
+                updateAddonsFloat();
                 scan();
 
                 registerLabelRectEvents();
@@ -3092,7 +4251,7 @@ toolboxDiv.append(placeColorCheckbox);
                 localStorage.setItem(OPP_STORAGE_KEY, OPP_ENABLED ? 'true' : 'false');
 
                 if (OPP_ENABLED) {
-                    ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                    PAGE.SDK_INITIALIZED.then(() => {
                         initOPPOverlay();
                     });
                 } else {
@@ -3107,16 +4266,14 @@ toolboxDiv.append(placeColorCheckbox);
                 localStorage.setItem(LOCK_STORAGE_KEY, LOCK_ENABLED ? 'true' : 'false');
 
                 if (LOCK_ENABLED) {
-                    ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                    PAGE.SDK_INITIALIZED.then(() => {
                         initLockOverlay();
-
-                        setTimeout(addLockFixButton, 300);
                     });
                 } else {
                     window.LOCK_LAYER_INSTANCE?.removeAllFeatures();
-
-                    removeLockFixButton();
                 }
+
+                updateAddonsFloat();
             });
 
             shieldOverlayCheckbox.on('change', () => {
@@ -3124,7 +4281,7 @@ toolboxDiv.append(placeColorCheckbox);
                 localStorage.setItem(SHIELD_STORAGE_KEY, SHIELD_ENABLED ? 'true' : 'false');
 
                 if (SHIELD_ENABLED) {
-                    ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                    PAGE.SDK_INITIALIZED.then(() => {
                         initShieldOverlay();
                     });
                 } else {
@@ -3137,41 +4294,47 @@ toolboxDiv.append(placeColorCheckbox);
                 localStorage.setItem(STREET_SEARCH_STORAGE_KEY, STREET_SEARCH_ENABLED ? 'true' : 'false');
 
                 if (STREET_SEARCH_ENABLED) {
-                    ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                    PAGE.SDK_INITIALIZED.then(() => {
                         initStreetSearch();
                     });
                 } else {
-                    removeStreetSearchUI();
+                    streetSearchQuery = '';
+                    clearTimeout(streetSearchDebounce);
+                    window.STREET_SEARCH_LAYER_INSTANCE?.removeAllFeatures();
+                    clearVenueAreaDomHighlight();
+                    updateAddonsFloat();
                 }
             });
 
             if (OPP_ENABLED) {
-                ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                PAGE.SDK_INITIALIZED.then(() => {
                     initOPPOverlay();
                 });
             }
             if (SHIELD_ENABLED) {
-                ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                PAGE.SDK_INITIALIZED.then(() => {
                     initShieldOverlay();
                 });
             }
             if (STREET_SEARCH_ENABLED) {
-                ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                PAGE.SDK_INITIALIZED.then(() => {
                     initStreetSearch();
                 });
             }
             if (PLACE_COLORS_ENABLED) {
-                ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                PAGE.SDK_INITIALIZED.then(() => {
                     initPlaceColors();
                 });
             }
             if (LOCK_ENABLED) {
-                ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+                PAGE.SDK_INITIALIZED.then(() => {
                     initLockOverlay();
-
-                    setTimeout(addLockFixButton, 500);
                 });
             }
+
+            updateAddonsFloat();
+            setTimeout(updateAddonsFloat, 300);
+            setTimeout(updateAddonsFloat, 1500);
 
             // --- Features ---
             const featuresDiv = $('<div style="margin-top:15px;"></div>');
@@ -3288,6 +4451,7 @@ toolboxDiv.append(placeColorCheckbox);
         };
         innerLayout.append(colorWrapper, darkModeSwitch);
         profileContainer.appendChild(innerLayout);
+        if (!masterEnabled) profileContainer.style.display = 'none';
         userBox.insertBefore(profileContainer, wzMenuItem);
 
         replaceWazeLogo();
@@ -3301,7 +4465,7 @@ toolboxDiv.append(placeColorCheckbox);
         constructSettings();
     }
 
-    ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+    PAGE.SDK_INITIALIZED.then(() => {
         wmeSDK = getWmeSdk({ scriptId: "wme-addons", scriptName: "WME Addons" });
         WMEAddons_bootstrap();
     });
@@ -3320,7 +4484,7 @@ addProfileToggle();
     function checkLocalVersion() {
         const storedVersion = localStorage.getItem(VERSION_STORAGE_KEY);
 
-        if (storedVersion !== SCRIPT_VERSION) {
+        if (masterEnabled && storedVersion !== SCRIPT_VERSION) {
             showUpdatePopup();
             localStorage.setItem(VERSION_STORAGE_KEY, SCRIPT_VERSION);
         }
@@ -3329,53 +4493,43 @@ addProfileToggle();
 
     function showUpdatePopup() {
         const popup = document.createElement("div");
-        popup.style.position = "fixed";
-        popup.style.top = "50%";
-        popup.style.left = "50%";
-        popup.style.transform = "translate(-50%, -50%)";
-        popup.style.width = "360px";
-        popup.style.background = "var(--background_default)";
-        popup.style.border = "1px solid var(--primary)";
-        popup.style.color = "var(--content_p1)";
-        popup.style.padding = "16px";
-        popup.style.zIndex = "99999999";
-        popup.style.boxShadow = "0 6px 18px rgba(0,0,0,0.35)";
-        popup.style.borderRadius = "10px";
-        popup.style.fontSize = "14px";
-        popup.style.webkitBoxShadow = "0px 0px 40px 5px rgba(0, 0, 0, 1)";
-        popup.style.mozBoxShadow = "0px 0px 40px 5px rgba(0, 0, 0, 1)";
-        popup.style.boxShadow = "0px 0px 40px 5px rgba(0, 0, 0, 1)";
+        popup.id = 'wme-addons-changelog';
 
-        const changelogHTML = `
-             <ul style="margin:8px 0 0 18px; padding:0;">
-             ${CHANGELOG.map((item, i) => `<li class="${i === 0 ? 'wme-addons-changelog-first' : ''}" style="margin-bottom:4px;">${item}</li>`).join("")}
-             </ul>`;
+        const [headline, ...others] = CHANGELOG;
+        const items = others.map(item => `<li><i class="fa fa-check"></i><span>${item}</span></li>`).join("");
 
         popup.innerHTML = `
-<div style="position:absolute; top:8px; right:12px; cursor:pointer; font-weight:bold; font-size:16px;" id="wme-addons-update-close">✕</div>
-
-<div style="margin-bottom:8px;">
-<h3 style="margin:0;">WME Addons Updated!</h3>
-<div style="font-size:13px; opacity:0.8;">Version ${SCRIPT_VERSION} · by Miodeq</div>
-</div>
-<div style="border-top:1px solid var(--primary); margin:10px 0;"></div>
-<div>
-<strong>What's new:</strong>
-${changelogHTML}
-</div>
-`;
+<div class="wme-addons-changelog-card" role="dialog" aria-label="WME Addons updated">
+    <div class="wme-addons-changelog-header">
+        <div class="wme-addons-changelog-badge"><i class="fa fa-gift"></i></div>
+        <div class="wme-addons-changelog-heading">
+            <div class="wme-addons-changelog-title">WME Addons Updated!</div>
+            <div class="wme-addons-changelog-version">Version ${SCRIPT_VERSION} · by Miodeq</div>
+        </div>
+        <button type="button" class="wme-addons-changelog-close" aria-label="Close"><i class="fa fa-times"></i></button>
+    </div>
+    <div class="wme-addons-changelog-headline">
+        <div class="wme-addons-changelog-headline-label"><i class="fa fa-star"></i><span>Main update</span></div>
+        <div class="wme-addons-changelog-headline-text">${headline || ''}</div>
+    </div>
+    ${items ? `<div class="wme-addons-changelog-subtitle">Also in this update</div><ul class="wme-addons-changelog-list">${items}</ul>` : ''}
+    <div class="wme-addons-changelog-footer">
+        <button type="button" class="wme-addons-btn wme-addons-btn--primary">Got it</button>
+    </div>
+</div>`;
 
         document.body.appendChild(popup);
 
-        document.getElementById("wme-addons-update-close").onclick = () => {
-            popup.remove();
-        };
+        popup.querySelectorAll('button').forEach(button => {
+            button.onclick = () => popup.remove();
+        });
     }
 
     setTimeout(checkLocalVersion, 1500);
 
     // ---------- AUTO ENABLE FEED SYNC ----------
     function forceEnableFeedSync() {
+        if (!masterEnabled) return;
 
         const checkbox = document.querySelector('#feed-sync-with-map');
 
@@ -3401,7 +4555,7 @@ ${changelogHTML}
     function observeFeedSync() {
 
         const observer = new MutationObserver(() => {
-            forceEnableFeedSync();
+            scheduleJob(forceEnableFeedSync);
         });
 
         observer.observe(document.body, {
@@ -3414,7 +4568,7 @@ ${changelogHTML}
     }
 
 
-    ('unsafeWindow' in window ? window.unsafeWindow : window).SDK_INITIALIZED.then(() => {
+    PAGE.SDK_INITIALIZED.then(() => {
         setTimeout(observeFeedSync, 1000);
     });
 
@@ -3439,124 +4593,108 @@ ${changelogHTML}
         return null;
     }
 
+    let lockFixRunning = false;
+
+    const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+    async function waitFor(check, timeout) {
+        const end = Date.now() + timeout;
+        let result = check();
+        while (!result && Date.now() < end) {
+            await sleep(50);
+            result = check();
+        }
+        return result;
+    }
+
     async function runLockFix() {
 
         if (!window.W || !W.model) {
             alert("WME not ready");
             return;
         }
+        if (lockFixRunning) return;
+        lockFixRunning = true;
 
-        let segmentsToFix = Object.values(W.model.segments.objects).filter(seg => {
-            if (!isSegmentInPoland(seg)) return false;
+        const currentRank = seg => seg.attributes.lockRank ?? 0;
+        const blocked = new Set();
+
+        const findSegmentsToFix = () => Object.values(W.model.segments.objects).filter(seg => {
+            if (blocked.has(seg.attributes.id)) return false;
             const required = getRequiredLock(seg.attributes);
-            const current = seg.attributes.lockRank ?? 0;
-            return required !== null && current < required;
+            return required !== null && currentRank(seg) < required && isSegmentInPoland(seg);
         });
 
-        if (segmentsToFix.length === 0) {
-            alert("Nothing to fix");
-            return;
-        }
+        try {
+            let segmentsToFix = findSegmentsToFix();
 
-        let lastCount = -1;
-
-        while (segmentsToFix.length > 0) {
-            const currentRanks = segmentsToFix.map(seg => seg.attributes.lockRank ?? 0);
-            const minCurrent = Math.min(...currentRanks);
-            const nextLvl = minCurrent + 1;
-
-            const targets = segmentsToFix.filter(seg => {
-                const current = seg.attributes.lockRank ?? 0;
-                const required = getRequiredLock(seg.attributes);
-                return current === minCurrent && minCurrent < required;
-            });
-
-            if (targets.length === 0) break;
-
-            W.selectionManager.clearSelectedModels?.();
-            W.selectionManager.setSelectedModels(targets);
-
-            await new Promise(resolve => setTimeout(resolve, 300));
-
-            const chip = document.querySelector(`wz-checkable-chip#lockRank-${nextLvl}`);
-
-            if (chip) {
-                chip.dispatchEvent(new MouseEvent('click', {
-                    bubbles: true,
-                    cancelable: true
-                }));
-
-                await new Promise(resolve => setTimeout(resolve, 400));
-
-                segmentsToFix = Object.values(W.model.segments.objects).filter(seg => {
-                    if (!isSegmentInPoland(seg)) return false;
-                    const required = getRequiredLock(seg.attributes);
-                    const current = seg.attributes.lockRank ?? 0;
-                    return required !== null && current < required;
-                });
-
-                if (segmentsToFix.length === lastCount) {
-                    console.log("No progress made (possibly no permissions for next level). Stopping.");
-                    break;
+            if (segmentsToFix.length === 0) {
+                if (typeof window.WME_ADDONS_FLOAT_MESSAGE === 'function') {
+                    window.WME_ADDONS_FLOAT_MESSAGE('Nothing to fix');
+                } else {
+                    alert("Nothing to fix");
                 }
-                lastCount = segmentsToFix.length;
-            } else {
-                console.log(`No chip for level ${nextLvl} - stopping.`);
-                break;
+                return;
             }
+
+            while (masterEnabled && segmentsToFix.length > 0) {
+                const minCurrent = Math.min(...segmentsToFix.map(currentRank));
+                const nextLvl = minCurrent + 1;
+                const targets = segmentsToFix.filter(seg => currentRank(seg) === minCurrent);
+                const targetIds = targets.map(seg => seg.attributes.id);
+
+                W.selectionManager.clearSelectedModels?.();
+                W.selectionManager.setSelectedModels(targets);
+
+                await sleep(150);
+
+                const chip = await waitFor(() => document.querySelector(`wz-checkable-chip#lockRank-${nextLvl}`), 1000);
+                const usable = chip && !(chip.hasAttribute('disabled') && chip.getAttribute('disabled') !== 'false');
+                let raised = false;
+
+                if (usable) {
+                    chip.dispatchEvent(new MouseEvent('click', {
+                        bubbles: true,
+                        cancelable: true
+                    }));
+
+                    raised = await waitFor(() => targetIds.some(id => {
+                        const seg = W.model.segments.objects[id];
+                        return seg && currentRank(seg) > minCurrent;
+                    }), 1000);
+
+                    await sleep(70);
+                }
+
+                targetIds.forEach(id => {
+                    const seg = W.model.segments.objects[id];
+                    if (!seg || currentRank(seg) <= minCurrent) blocked.add(id);
+                });
+                if (!raised) console.log(`WME Addons: cannot raise to L${nextLvl + 1} (no permission?)`);
+
+                segmentsToFix = findSegmentsToFix();
+            }
+        } finally {
+            lockFixRunning = false;
+            window.LOCK_SCAN?.();
         }
     }
 
 
-
-    function addLockFixButton() {
-
-        const toolbar = document.querySelector('.secondary-toolbar');
-        if (!toolbar) return;
-
-        if (document.getElementById('fix-locks-btn')) return;
-
-        const btn = document.createElement('button');
-        btn.id = 'fix-locks-btn';
-
-        btn.innerText = '';
-
-        btn.style.width = '40px';
-        btn.style.height = '40px';
-        btn.style.padding = '0';
-        btn.style.border = 'none';
-        btn.style.background = 'transparent';
-
-        const img = document.createElement('img');
-        img.src = 'https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/files/lockbtn.png';
-        img.style.width = '90%';
-        img.style.height = '90%';
-
-        btn.appendChild(img);
-
-        btn.onclick = runLockFix;
-
-
-        const children = Array.from(toolbar.children);
-
-        const insertIndex = Math.max(children.length - 3, 0);
-
-        const referenceNode = children[insertIndex];
-
-        toolbar.insertBefore(btn, referenceNode);
-        btn.style.display = isPoland() ? '' : 'none';
-
-    }
 
     // ---------- CHAT IFRAME THEME ----------
 
+    let darkThemeCssCache = '';
+
     function getDarkThemeCss() {
+        if (darkThemeCssCache) return darkThemeCssCache;
         const sheet = document.getElementById('wme-addons-styles')?.sheet;
         if (!sheet) return '';
 
         for (const rule of sheet.cssRules) {
             if (rule.selectorText === '[wz-theme="dark"]') {
-                return rule.cssText.replace('[wz-theme="dark"]', 'html[wz-theme="dark"]');
+                darkThemeCssCache = rule.cssText.replace('[wz-theme="dark"]', 'html[wz-theme="dark"]');
+                return darkThemeCssCache;
             }
         }
         return '';
@@ -3567,7 +4705,7 @@ ${changelogHTML}
             const doc = iframe.contentDocument;
             if (!doc || !doc.documentElement || !doc.head) return;
 
-            const isDark = localStorage.getItem(DARK_MODE_STORAGE_KEY) === 'true';
+            const isDark = masterEnabled && localStorage.getItem(DARK_MODE_STORAGE_KEY) === 'true';
             const html = doc.documentElement;
 
             if (isDark) html.setAttribute('wz-theme', 'dark');
@@ -3581,11 +4719,6 @@ ${changelogHTML}
             }
             const css = getDarkThemeCss();
             if (st.textContent !== css) st.textContent = css;
-
-            const main = document.documentElement.style;
-            const primary = localStorage.getItem(COLOR_STORAGE_KEY) || DEFAULT_COLOR;
-            const darker = main.getPropertyValue('--primary-darker');
-            const chip = main.getPropertyValue('--wz-chip-checked-background-color');
 
         } catch (e) {
 
@@ -3606,7 +4739,7 @@ ${changelogHTML}
         });
     }
 
-    new MutationObserver(syncChatIframes).observe(document.body, {
+    new MutationObserver(() => scheduleJob(syncChatIframes)).observe(document.body, {
         childList: true,
         subtree: true
     });
@@ -3614,12 +4747,8 @@ ${changelogHTML}
     syncChatIframes();
 
 
-    function removeLockFixButton() {
-        const btn = document.getElementById('fix-locks-btn');
-        if (btn) btn.remove();
-    }
-
         const themeGuard = new MutationObserver(() => {
+        if (!masterEnabled) return;
         const savedColor = localStorage.getItem(COLOR_STORAGE_KEY) || DEFAULT_COLOR;
         const isDark = localStorage.getItem(DARK_MODE_STORAGE_KEY) === 'true';
 
