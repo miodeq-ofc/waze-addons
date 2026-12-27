@@ -28,7 +28,7 @@ if (PAGE !== window) {
     });
 }
 
-const SCRIPT_VERSION = '2.1.0';
+const SCRIPT_VERSION = '2.0.2';
 const COLOR_STORAGE_KEY = 'wme-addons-primary-color';
 const DEFAULT_COLOR = '#0099ff';
 const DARK_MODE_STORAGE_KEY = 'wme-addons-dark-mode';
