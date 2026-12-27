@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name            WME Geoportal by Miodeq
-// @version         1.2.0
+// @version         1.2.1
 // @description     Geoportal layers to WME
 // @include         https://www.waze.com/editor*
 // @include         https://www.waze.com/*/editor*
@@ -19,20 +19,12 @@
 // @updateURL       https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/files/geoportal-by-miodeq.user.js
 // @icon            https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/logo.png
 // ==/UserScript==
-/* global W, $, getWmeSdk, OpenLayers */
-
 const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
-
-if (PAGE !== window) {
-    ['W', 'OpenLayers', 'getWmeSdk', '$'].forEach(name => {
-        if (name in window) return;
-        Object.defineProperty(window, name, { configurable: true, get: () => PAGE[name] });
-    });
-}
 
 const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
 
-(function () {
+// window = prawdziwe okno strony WME, a nie piaskownica Tampermonkey
+(function (window) {
     'use strict';
 
     let wmeSDK;
@@ -151,12 +143,93 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         { name: "KGESUT - Wieże telekomunikacyjne", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kgesut, layers: "wieze_telekomunikacyjne", format: "image/png", transparent: true, tiled: false, minZoom: 14 }
     ];
 
+    // ---------- OCHRONA PRZED ZAWIESZONYM SERWEREM ----------
+    const BLANK_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
+    const TILE_SIZE = 512;
+    const STALL_MS = 20000;
+    const MAX_FAILS = 4;
+    const RETRY_STEPS_MS = [30000, 60000, 120000, 300000];
+    const SERVICE_HEALTH = {};
+    let blankSeq = 0;
+
+    // OpenLayers trzyma obrazki w pamięci według adresu, więc każdy pusty kafelek musi mieć własny
+    function getBlankUrl() {
+        return BLANK_IMAGE + '#' + (++blankSeq);
+    }
+
+    function getHealth(def) {
+        if (!SERVICE_HEALTH[def.url]) {
+            SERVICE_HEALTH[def.url] = { waitingSince: 0, fails: 0, step: 0, blockedUntil: 0, hadError: false, stamp: 0 };
+        }
+        return SERVICE_HEALTH[def.url];
+    }
+
+    // tylko po błędzie: nowy adres wymusza ponowne pobranie nieudanych kafelków
+    function refreshStamp(health) {
+        health.stamp = Date.now();
+        health.hadError = false;
+    }
+
+    function getServiceLayers(url) {
+        return Object.values(GEOPORTAL_LAYERS).filter(layer => layer.def.url === url && layer.isEnabled);
+    }
+
+    function getPendingImages(inst) {
+        const div = getLayerDiv(inst);
+        if (!div) return [];
+        return Array.from(div.querySelectorAll('img')).filter(img => !img.complete && /^http/.test(img.src));
+    }
+
+    function abortPendingImages(inst) {
+        getPendingImages(inst).forEach(img => { img.src = getBlankUrl(); });
+    }
+
+    function blockService(url) {
+        const health = SERVICE_HEALTH[url];
+        if (health.blockedUntil) return;
+        health.blockedUntil = Date.now() + RETRY_STEPS_MS[Math.min(health.step, RETRY_STEPS_MS.length - 1)];
+        health.step++;
+        health.waitingSince = 0;
+        getServiceLayers(url).forEach(layer => {
+            abortPendingImages(layer.instance);
+            refreshLayerUi(layer);
+        });
+    }
+
+    function retryService(url) {
+        const health = SERVICE_HEALTH[url];
+        health.blockedUntil = 0;
+        health.waitingSince = 0;
+        health.fails = MAX_FAILS - 1;
+        refreshStamp(health);
+        getServiceLayers(url).forEach(layer => {
+            layer.lastError = false;
+            layer.destroyInstance();
+            layer.updateVisibility();
+            refreshLayerUi(layer);
+        });
+    }
+
+    function checkServices() {
+        const now = Date.now();
+        Object.keys(SERVICE_HEALTH).forEach(url => {
+            const health = SERVICE_HEALTH[url];
+            if (health.blockedUntil) {
+                if (now >= health.blockedUntil) retryService(url);
+                return;
+            }
+            const waiting = getServiceLayers(url).some(layer => getPendingImages(layer.instance).length);
+            if (!waiting) health.waitingSince = 0;
+            else if (!health.waitingSince) health.waitingSince = now;
+            else if (now - health.waitingSince > STALL_MS) blockService(url);
+        });
+    }
+
     const GEOPORTAL_LAYERS = {};
     const GEO_UI = {};
     let baseZIndex = 1;
     let nextOverlayZ = 3000;
     let overlayOrder = 0;
-    let layerInstanceSeq = 0;
     let geoZStyleEl = null;
 
     function defaultGeoSettings() {
@@ -230,7 +303,9 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         }
         if (ui.hintEl) {
             let hint = '';
-            if (layer.lastError) {
+            if (layer.isEnabled && getHealth(layer.def).blockedUntil) {
+                hint = 'Serwer Geoportalu nie odpowiada. Spróbuję ponownie automatycznie.';
+            } else if (layer.lastError) {
                 hint = 'Błąd serwera WMS. Spróbuj ponownie za chwilę.';
             } else if (layer.isEnabled && window.W && window.W.map && window.W.map.getZoom) {
                 const z = window.W.map.getZoom();
@@ -287,14 +362,6 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                 if (!el) return;
                 el.classList.add('geo-portal-layer');
                 el.dataset.geoLayer = this.name;
-
-                el.style.setProperty('pointer-events', 'none', 'important');
-                if (el.querySelectorAll) {
-                    const kids = el.querySelectorAll('*');
-                    for (let i = 0; i < kids.length; i++) {
-                        kids[i].style.setProperty('pointer-events', 'none', 'important');
-                    }
-                }
                 pinZ(this.instance, this.zIndex);
             },
 
@@ -314,8 +381,6 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                 const self = this;
                 const def = this.def;
 
-                const cacheStamp = Date.now() + '_' + (++layerInstanceSeq);
-
                 const wms = new window.OpenLayers.Layer.WMS(def.name, def.url, {
                     layers: def.layers,
                     transparent: def.transparent ? "true" : "false",
@@ -327,7 +392,11 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                     singleTile: !def.tiled,
                     transitionEffect: "resize",
                     buffer: 0,
+                    tileSize: new window.OpenLayers.Size(TILE_SIZE, TILE_SIZE),
                     getURL: function (bounds) {
+                        // OpenLayers pyta o kafelki, zanim warstwa zostanie ukryta po zmianie zoomu
+                        if (!self.effectiveVisible() || getHealth(def).blockedUntil) return getBlankUrl();
+
                         let b = bounds.clone();
                         if (this.adjustBounds) b = this.adjustBounds(b);
                         const imageSize = this.getImageSize(b);
@@ -348,7 +417,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                         };
                         const timeParam = self.getTimeParam();
                         if (timeParam) params.TIME = timeParam;
-                        params._ = cacheStamp;
+                        if (getHealth(def).stamp) params._ = getHealth(def).stamp;
                         return this.getFullRequestString(params);
                     },
                     getFullRequestString: function () {
@@ -379,6 +448,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                 const inst = this.instance;
                 this.instance = null;
                 Z_PIN.delete(inst);
+                abortPendingImages(inst);
                 try { window.W.map.removeLayer(inst); } catch (e) { /* skip */ }
                 try {
                     const layers = window.W && window.W.map && window.W.map.layers;
@@ -388,6 +458,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                 try {
                     if (inst.div && inst.div.parentNode) inst.div.parentNode.removeChild(inst.div);
                 } catch (e) { /* skip */ }
+                try { inst.destroy(); } catch (e) { /* skip */ }
                 refreshZStyles();
             },
 
@@ -396,6 +467,8 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                 if (this.isEnabled) this.lastError = false;
 
                 if (!this.isEnabled) this.destroyInstance();
+                else if (getHealth(this.def).blockedUntil) retryService(this.def.url);
+                else if (getHealth(this.def).hadError) refreshStamp(getHealth(this.def));
                 this.updateVisibility();
                 refreshLayerUi(this);
             },
@@ -465,10 +538,6 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         if (!div) return;
         try {
             div.style.setProperty('pointer-events', 'none', 'important');
-            const kids = div.querySelectorAll('*');
-            for (let i = 0; i < kids.length; i++) {
-                kids[i].style.setProperty('pointer-events', 'none', 'important');
-            }
         } catch (e) { /* skip */ }
     }
 
@@ -507,7 +576,8 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
             } catch (e) { /* skip */ }
             disableLayerPointerEvents(inst);
         });
-        geoZStyleEl.textContent = rules.join('\n');
+        const css = rules.join('\n');
+        if (geoZStyleEl.textContent !== css) geoZStyleEl.textContent = css;
     }
 
     function getRoadsZIndex() {
@@ -714,7 +784,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
             #geo-address-popup.geo-address--closing { opacity: 0; transform: translateY(8px) scale(0.97); pointer-events: none; }
             #geo-address-popup .geo-address-body { padding: 8px 10px 10px; }
             @keyframes geo-address-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
-
+            
             #geo-address-popup .geo-address-header {
                 display: flex;
                 align-items: center;
@@ -1010,39 +1080,54 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
     }
 
     function installLayerErrorHandlers() {
-
-        window.addEventListener('error', function (e) {
+        const getLayer = e => {
             const t = e.target;
-            if (!t || t.tagName !== 'IMG' || !t.closest) return;
+            if (!t || t.tagName !== 'IMG' || !/^http/.test(t.src)) return null;
             const container = t.closest('.geo-portal-layer');
-            if (!container || !container.dataset.geoLayer) return;
-            const layer = GEOPORTAL_LAYERS[container.dataset.geoLayer];
-            if (layer && !layer.lastError) {
+            return (container && GEOPORTAL_LAYERS[container.dataset.geoLayer]) || null;
+        };
+
+        // zdarzenie "load" obrazka nie dociera do window, dlatego nasłuch jest na document
+        document.addEventListener('error', e => {
+            const layer = getLayer(e);
+            if (!layer) return;
+            const health = getHealth(layer.def);
+            health.waitingSince = 0;
+            health.hadError = true;
+            if (++health.fails >= MAX_FAILS) blockService(layer.def.url);
+            if (!layer.lastError) {
                 layer.lastError = true;
                 refreshLayerUi(layer);
             }
         }, true);
 
-        window.addEventListener('load', function (e) {
-            const t = e.target;
-            if (!t || t.tagName !== 'IMG' || !t.closest) return;
-            const container = t.closest('.geo-portal-layer');
-            if (!container || !container.dataset.geoLayer) return;
-            const layer = GEOPORTAL_LAYERS[container.dataset.geoLayer];
-            if (layer && layer.lastError) {
+        document.addEventListener('load', e => {
+            const layer = getLayer(e);
+            if (!layer) return;
+            const health = getHealth(layer.def);
+            health.waitingSince = 0;
+            health.fails = 0;
+            health.step = 0;
+            if (layer.lastError) {
                 layer.lastError = false;
                 refreshLayerUi(layer);
             }
         }, true);
+
+        setInterval(checkServices, 2000);
     }
 
+    let lastZoom = null;
+
     function onMapMove() {
+        const zoom = window.W.map.getZoom();
+        if (zoom === lastZoom) return;
+        lastZoom = zoom;
+
         updateBaseZIndex();
-        Object.keys(GEOPORTAL_LAYERS).forEach(name => {
-            const layer = GEOPORTAL_LAYERS[name];
-            if (layer.isEnabled) {
-                layer.updateVisibility();
-            }
+        Object.values(GEOPORTAL_LAYERS).forEach(layer => {
+            if (!layer.isEnabled) return;
+            layer.updateVisibility();
             refreshLayerUi(layer);
         });
     }
@@ -1259,6 +1344,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         return data;
     }
 
+    // WME Addons potwierdza odbiór przez preventDefault(). Brak potwierdzenia = skryptu nie ma albo jest wyłączony.
     function sendToWmeAddons(data) {
         const event = new CustomEvent(ADDRESS_EVENT, { cancelable: true, detail: JSON.stringify(data) });
         return !document.dispatchEvent(event);
@@ -1352,8 +1438,13 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         window.addEventListener('keydown', e => { if (e.key === 'Escape') closeAddressPopup(); }, true);
     }
 
+    function isWmeReady() {
+        return !!document.getElementById('edit-panel') && wmeSDK.State.isReady() &&
+            !!window.W?.map && !!window.OpenLayers;
+    }
+
     function Geoportal_bootstrap() {
-        if (!document.getElementById('edit-panel') || !wmeSDK.State.isReady) {
+        if (!isWmeReady()) {
             setTimeout(Geoportal_bootstrap, 250);
             return;
         }
@@ -1361,16 +1452,9 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         updateBaseZIndex(true);
         LAYER_DEFS.forEach(def => createGeoLayer(def));
 
-        const geoS = getGeoSettings();
-        Object.keys(GEOPORTAL_LAYERS).forEach(name => {
-            if (geoS.enabledLayers[name]) {
-                GEOPORTAL_LAYERS[name].isEnabled = true;
-                GEOPORTAL_LAYERS[name].updateVisibility();
-            }
-        });
-
-        window.W.map.events.register("moveend", window.W.map, onMapMove);
         installLayerErrorHandlers();
+        window.W.map.events.register("moveend", window.W.map, onMapMove);
+        onMapMove();
         injectIntoWmeLayerSwitcher();
         initAddressClick();
 
@@ -1387,9 +1471,9 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
     }
 
     PAGE.SDK_INITIALIZED.then(() => {
-        wmeSDK = getWmeSdk({ scriptId: "wme-geoportal", scriptName: "WME Geoportal" });
+        wmeSDK = window.getWmeSdk({ scriptId: "wme-geoportal", scriptName: "WME Geoportal" });
         Geoportal_bootstrap();
     });
 
     addStyles();
-})();
+})(PAGE);
