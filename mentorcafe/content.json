@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T21:00:14.734Z",
+  "updatedAt": "2026-12-28T21:02:43.798Z",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -15,7 +15,7 @@
     "statEditors": "Edytorzy",
     "statProgress": "Postęp",
     "mentorsEyebrow": "Mentorzy",
-    "mentorsTitle": "Kto prowadzi spotkanie",
+    "mentorsTitle": "Kto prowadził spotkanie",
     "mentorSub": "Poprawiamy mapę razem.",
     "editorsEyebrow": "Ekipa",
     "editorsTitle": "Uczestnicy spotkania",
