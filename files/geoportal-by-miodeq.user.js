@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name            WME Geoportal by Miodeq
-// @version         1.2.1
+// @version         1.2.2
 // @description     Geoportal layers to WME
 // @include         https://www.waze.com/editor*
 // @include         https://www.waze.com/*/editor*
@@ -19,11 +19,11 @@
 // @updateURL       https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/files/geoportal-by-miodeq.user.js
 // @icon            https://raw.githubusercontent.com/miodeq-ofc/waze-addons/main/logo.png
 // ==/UserScript==
+
 const PAGE = typeof unsafeWindow !== 'undefined' ? unsafeWindow : window;
 
 const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
 
-// window = prawdziwe okno strony WME, a nie piaskownica Tampermonkey
 (function (window) {
     'use strict';
 
@@ -33,7 +33,9 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
     let saveTimer = null;
 
     const GEOPORTAL_SERVICES = {
+        orto_wmts: "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution",
         orto: "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolution",
+        orto_high_wmts: "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/HighResolution",
         orto_high: "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/HighResolution",
         orto_std_time: "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/StandardResolutionTime",
         orto_high_time: "https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMS/HighResolutionTime",
@@ -78,159 +80,705 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
 
     const LAYER_DEFS = [
 
-        { name: "Ortofoto", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.orto, layers: "Raster", format: "image/jpeg", transparent: false, tiled: true, base: true, minZoom: 0 },
-        { name: "Ortofoto szczegółowa", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.orto_high, layers: "Raster", format: "image/png", transparent: true, tiled: true, base: true, minZoom: 14 },
-        { name: "Ortofoto archiwalna", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.orto_std_time, layers: "Raster", format: "image/jpeg", transparent: false, tiled: true, base: true, minZoom: 0, timeRange: [1995, 2026], defaultTime: 2015 },
-        { name: "Ortofoto archiwalna szczegółowa", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.orto_high_time, layers: "Image", format: "image/jpeg", transparent: false, tiled: true, base: true, minZoom: 14, timeRange: [2012, 2026], defaultTime: 2018 },
-        { name: "OSM", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.osm, layers: "osm_3857", format: "image/png", transparent: false, tiled: false, base: true, minZoom: 0 },
+        { name: "Ortofoto", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.orto, layers: "Raster", format: "image/jpeg", transparent: false, base: true, minZoom: 0, sources: [{ type: "wmts3857", url: GEOPORTAL_SERVICES.orto_wmts }, { type: "wms", url: GEOPORTAL_SERVICES.orto, crs: "EPSG:3857" }] },
+        { name: "Ortofoto szczegółowa", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.orto_high, layers: "Raster", format: "image/png", transparent: true, base: true, minZoom: 14, sources: [{ type: "wmts4326", url: GEOPORTAL_SERVICES.orto_high_wmts }, { type: "wms", url: GEOPORTAL_SERVICES.orto_high, crs: "EPSG:4326" }] },
+        { name: "Ortofoto archiwalna", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.orto_std_time, layers: "Raster", format: "image/jpeg", transparent: false, base: true, minZoom: 0, timeRange: [1995, 2026], defaultTime: 2015, sources: [{ type: "wms", url: GEOPORTAL_SERVICES.orto_std_time, crs: "EPSG:3857" }] },
+        { name: "Ortofoto archiwalna szczegółowa", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.orto_high_time, layers: "Image", format: "image/jpeg", transparent: false, base: true, minZoom: 14, timeRange: [2012, 2026], defaultTime: 2018, sources: [{ type: "wms", url: GEOPORTAL_SERVICES.orto_high_time, crs: "EPSG:4326" }] },
+        { name: "OSM", category: "Ortofoto / OSM", url: GEOPORTAL_SERVICES.osm, layers: "osm_3857", format: "image/png", transparent: false, base: true, minZoom: 0 },
 
-        { name: "Adresy", category: "Adresy i Ulice", url: GEOPORTAL_SERVICES.adresy, layers: "A07_Punkty_adresowe", format: "image/png", transparent: true, tiled: false, minZoom: 18, note: "Alt + klik na mapie pokazuje adres" },
-        { name: "Ulice", category: "Adresy i Ulice", url: GEOPORTAL_SERVICES.adresy, layers: "A08_Ulice_Linie", format: "image/png", transparent: true, tiled: false, minZoom: 12 },
-        { name: "Place / Parki", category: "Adresy i Ulice", url: GEOPORTAL_SERVICES.adresy, layers: "A08_Ulice_Powierzchnie", format: "image/png", transparent: true, tiled: false, minZoom: 12 },
+        { name: "Adresy", category: "Adresy i Ulice", url: GEOPORTAL_SERVICES.adresy, layers: "A07_Punkty_adresowe", format: "image/png", transparent: true, minZoom: 18, note: "Alt + klik na mapie pokazuje adres" },
+        { name: "Ulice", category: "Adresy i Ulice", url: GEOPORTAL_SERVICES.adresy, layers: "A08_Ulice_Linie", format: "image/png", transparent: true, minZoom: 12 },
+        { name: "Place / Parki", category: "Adresy i Ulice", url: GEOPORTAL_SERVICES.adresy, layers: "A08_Ulice_Powierzchnie", format: "image/png", transparent: true, minZoom: 12 },
 
-        { name: "Działki i numery działek", category: "Działki i budynki", url: GEOPORTAL_SERVICES.parcels, layers: "dzialki,numery_dzialek", format: "image/png", transparent: true, tiled: false, minZoom: 17 },
-        { name: "Budynki", category: "Działki i budynki", url: GEOPORTAL_SERVICES.parcels, layers: "budynki", format: "image/png", transparent: true, tiled: false, minZoom: 17 },
-        { name: "Kontury klasyfikacyjne", category: "Działki i budynki", url: GEOPORTAL_SERVICES.parcels, layers: "kontury", format: "image/png", transparent: true, tiled: false, minZoom: 17 },
-        { name: "Użytki gruntowe", category: "Działki i budynki", url: GEOPORTAL_SERVICES.parcels, layers: "uzytki", format: "image/png", transparent: true, tiled: false, minZoom: 17 },
+        { name: "Działki i numery działek", category: "Działki i budynki", url: GEOPORTAL_SERVICES.parcels, layers: "dzialki,numery_dzialek", format: "image/png", transparent: true, minZoom: 17 },
+        { name: "Budynki", category: "Działki i budynki", url: GEOPORTAL_SERVICES.parcels, layers: "budynki", format: "image/png", transparent: true, minZoom: 17 },
+        { name: "Kontury klasyfikacyjne", category: "Działki i budynki", url: GEOPORTAL_SERVICES.parcels, layers: "kontury", format: "image/png", transparent: true, minZoom: 17 },
+        { name: "Użytki gruntowe", category: "Działki i budynki", url: GEOPORTAL_SERVICES.parcels, layers: "uzytki", format: "image/png", transparent: true, minZoom: 17 },
 
-        { name: "Miasta", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A04_Granice_miast", format: "image/png", transparent: true, tiled: false, minZoom: 0 },
-        { name: "Granice obrębów", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A06_Granice_obrebow_ewidencyjnych", format: "image/png", transparent: true, tiled: false, minZoom: 0 },
-        { name: "Jednostki ewidencyjne", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A05_Granice_jednostek_ewidencyjnych", format: "image/png", transparent: true, tiled: false, minZoom: 0 },
-        { name: "Gminy", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A03_Granice_gmin", format: "image/png", transparent: true, tiled: false, minZoom: 0 },
-        { name: "Powiaty", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A02_Granice_powiatow", format: "image/png", transparent: true, tiled: false, minZoom: 0 },
-        { name: "Województwa", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A01_Granice_wojewodztw", format: "image/png", transparent: true, tiled: false, minZoom: 0 },
-        { name: "Granica PL", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A00_Granice_panstwa", format: "image/png", transparent: true, tiled: false, minZoom: 0 },
+        { name: "Miasta", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A04_Granice_miast", format: "image/png", transparent: true, minZoom: 0 },
+        { name: "Granice obrębów", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A06_Granice_obrebow_ewidencyjnych", format: "image/png", transparent: true, minZoom: 0 },
+        { name: "Jednostki ewidencyjne", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A05_Granice_jednostek_ewidencyjnych", format: "image/png", transparent: true, minZoom: 0 },
+        { name: "Gminy", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A03_Granice_gmin", format: "image/png", transparent: true, minZoom: 0 },
+        { name: "Powiaty", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A02_Granice_powiatow", format: "image/png", transparent: true, minZoom: 0 },
+        { name: "Województwa", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A01_Granice_wojewodztw", format: "image/png", transparent: true, minZoom: 0 },
+        { name: "Granica PL", category: "Podział Administracyjny", url: GEOPORTAL_SERVICES.border_city, layers: "A00_Granice_panstwa", format: "image/png", transparent: true, minZoom: 0 },
 
-        { name: "Drogi", category: "Topografia", url: GEOPORTAL_SERVICES.mileage, layers: "planowane,wbudowie,pikietaz,drugorzedne,glowne,ekspresowe,autostrady", format: "image/png", transparent: true, tiled: false, minZoom: 0 },
-        { name: "Obiekty topograficzne", category: "Topografia", url: GEOPORTAL_SERVICES.topo, layers: "bdot", format: "image/png", transparent: true, tiled: false, minZoom: 14 },
-        { name: "Cieniowanie NMT", category: "Topografia", url: GEOPORTAL_SERVICES.nmt, layers: "Raster", format: "image/jpeg", transparent: false, tiled: true, base: true, minZoom: 0 },
+        { name: "Drogi", category: "Topografia", url: GEOPORTAL_SERVICES.mileage, layers: "planowane,wbudowie,pikietaz,drugorzedne,glowne,ekspresowe,autostrady", format: "image/png", transparent: true, minZoom: 0 },
+        { name: "Obiekty topograficzne", category: "Topografia", url: GEOPORTAL_SERVICES.topo, layers: "bdot", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "Cieniowanie NMT", category: "Topografia", url: GEOPORTAL_SERVICES.nmt, layers: "Raster", format: "image/jpeg", transparent: false, base: true, minZoom: 0, sources: [{ type: "wms", url: GEOPORTAL_SERVICES.nmt, crs: "EPSG:4326" }] },
 
-        { name: "BDOT - Gruntowa", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "DrDGr,DrLGr", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Utwardzona", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "JDrLNUt", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Twarda", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "JDLNTw,JDrZTw", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Główna", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "JDrG", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - W budowie", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "DrEk", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Jezdnia", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "JDrEk", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Autostrada", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "JAu", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Autostrada w budowie", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "AuBud", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Numer drogi", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "NrDr", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Nazwa drogi", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "NazDr", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Nazwa ulicy", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "NazUl", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Mosty i tunele", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "MosD,TunD", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Obiekty komunikacyjne", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "ObKom", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Tramwaj", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "LTra", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Koleje", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "LKNc,LKBu,LKNelJ,LKNelD,LKNelW,LKZelJ,LKZelD,LKZelW,TSt", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOT - Budynki", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "BudMJ,BudMW,BudMWy,BudU,BudUWy,BudP1,BudP2,BudPWy,BudGo,BudZr", format: "image/png", transparent: true, tiled: true, minZoom: 14 },
-        { name: "BDOO - Drogi", category: "BDOT", url: GEOPORTAL_SERVICES.bdoo, layers: "25,26,27,28,29,30,31,32,33,34,36,44", format: "image/png", transparent: true, tiled: true, minZoom: 6, maxZoom: 13 },
-        { name: "BDOO - Miejscowości", category: "BDOT", url: GEOPORTAL_SERVICES.bdoo, layers: "42,43,45", format: "image/png", transparent: true, tiled: true, minZoom: 6, maxZoom: 13 },
+        { name: "BDOT - Gruntowa", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "DrDGr,DrLGr", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Utwardzona", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "JDrLNUt", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Twarda", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "JDLNTw,JDrZTw", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Główna", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "JDrG", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - W budowie", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "DrEk", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Jezdnia", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "JDrEk", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Autostrada", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "JAu", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Autostrada w budowie", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "AuBud", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Numer drogi", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "NrDr", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Nazwa drogi", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "NazDr", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Nazwa ulicy", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "NazUl", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Mosty i tunele", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "MosD,TunD", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Obiekty komunikacyjne", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "ObKom", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Tramwaj", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "LTra", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Koleje", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "LKNc,LKBu,LKNelJ,LKNelD,LKNelW,LKZelJ,LKZelD,LKZelW,TSt", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOT - Budynki", category: "BDOT", url: GEOPORTAL_SERVICES.kompozycja, layers: "BudMJ,BudMW,BudMWy,BudU,BudUWy,BudP1,BudP2,BudPWy,BudGo,BudZr", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "BDOO - Drogi", category: "BDOT", url: GEOPORTAL_SERVICES.bdoo, layers: "25,26,27,28,29,30,31,32,33,34,36,44", format: "image/png", transparent: true, minZoom: 6, maxZoom: 13 },
+        { name: "BDOO - Miejscowości", category: "BDOT", url: GEOPORTAL_SERVICES.bdoo, layers: "42,43,45", format: "image/png", transparent: true, minZoom: 6, maxZoom: 13 },
 
-        { name: "MPZP - granice planów", category: "Planowanie przestrzenne", url: GEOPORTAL_SERVICES.kimp, layers: "granice", format: "image/png", transparent: true, tiled: false, minZoom: 10 },
-        { name: "MPZP - plany rastrowe", category: "Planowanie przestrzenne", url: GEOPORTAL_SERVICES.kimp, layers: "raster", format: "image/png", transparent: true, tiled: false, minZoom: 10 },
-        { name: "MPZP - plan wektorowy", category: "Planowanie przestrzenne", url: GEOPORTAL_SERVICES.kimp, layers: "wektor-str,wektor-lzb,wektor-pow,wektor-lin,wektor-pkt", format: "image/png", transparent: true, tiled: false, minZoom: 10 },
-        { name: "Studium - kierunki zagospodarowania", category: "Planowanie przestrzenne", url: GEOPORTAL_SERVICES.kiskzp, layers: "studium", format: "image/png", transparent: true, tiled: false, minZoom: 10 },
-        { name: "Studium - gminy", category: "Planowanie przestrzenne", url: GEOPORTAL_SERVICES.kiskzp, layers: "gminy", format: "image/png", transparent: true, tiled: false, minZoom: 6 },
+        { name: "MPZP - granice planów", category: "Planowanie przestrzenne", url: GEOPORTAL_SERVICES.kimp, layers: "granice", format: "image/png", transparent: true, minZoom: 10 },
+        { name: "MPZP - plany rastrowe", category: "Planowanie przestrzenne", url: GEOPORTAL_SERVICES.kimp, layers: "raster", format: "image/png", transparent: true, minZoom: 10 },
+        { name: "MPZP - plan wektorowy", category: "Planowanie przestrzenne", url: GEOPORTAL_SERVICES.kimp, layers: "wektor-str,wektor-lzb,wektor-pow,wektor-lin,wektor-pkt", format: "image/png", transparent: true, minZoom: 10 },
+        { name: "Studium - kierunki zagospodarowania", category: "Planowanie przestrzenne", url: GEOPORTAL_SERVICES.kiskzp, layers: "studium", format: "image/png", transparent: true, minZoom: 10 },
+        { name: "Studium - gminy", category: "Planowanie przestrzenne", url: GEOPORTAL_SERVICES.kiskzp, layers: "gminy", format: "image/png", transparent: true, minZoom: 6 },
 
-        { name: "KIUT - Sieć gazowa", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_gazowy", format: "image/png", transparent: true, tiled: false, minZoom: 16 },
-        { name: "KIUT - Sieć wodociągowa", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_wodociagowy", format: "image/png", transparent: true, tiled: false, minZoom: 16 },
-        { name: "KIUT - Sieć kanalizacyjna", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_kanalizacyjny", format: "image/png", transparent: true, tiled: false, minZoom: 16 },
-        { name: "KIUT - Sieć elektroenergetyczna", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_elektroenergetyczny", format: "image/png", transparent: true, tiled: false, minZoom: 16 },
-        { name: "KIUT - Sieć telekomunikacyjna", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_telekomunikacyjny", format: "image/png", transparent: true, tiled: false, minZoom: 16 },
-        { name: "KIUT - Sieć ciepłownicza", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_cieplowniczy", format: "image/png", transparent: true, tiled: false, minZoom: 16 },
-        { name: "KIUT - Inne sieci", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_niezidentyfikowany,przewod_specjalny,przewod_urzadzenia", format: "image/png", transparent: true, tiled: false, minZoom: 16 },
-        { name: "KGESUT - Hydranty", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kgesut, layers: "hydranty", format: "image/png", transparent: true, tiled: false, minZoom: 16 },
-        { name: "KGESUT - Stacje ładowania", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kgesut, layers: "stacje_ladowania", format: "image/png", transparent: true, tiled: false, minZoom: 14 },
-        { name: "KGESUT - Turbiny wiatrowe", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kgesut, layers: "turbiny_wiatrowe", format: "image/png", transparent: true, tiled: false, minZoom: 12 },
-        { name: "KGESUT - Wieże telekomunikacyjne", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kgesut, layers: "wieze_telekomunikacyjne", format: "image/png", transparent: true, tiled: false, minZoom: 14 }
+        { name: "KIUT - Sieć gazowa", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_gazowy", format: "image/png", transparent: true, minZoom: 16 },
+        { name: "KIUT - Sieć wodociągowa", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_wodociagowy", format: "image/png", transparent: true, minZoom: 16 },
+        { name: "KIUT - Sieć kanalizacyjna", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_kanalizacyjny", format: "image/png", transparent: true, minZoom: 16 },
+        { name: "KIUT - Sieć elektroenergetyczna", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_elektroenergetyczny", format: "image/png", transparent: true, minZoom: 16 },
+        { name: "KIUT - Sieć telekomunikacyjna", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_telekomunikacyjny", format: "image/png", transparent: true, minZoom: 16 },
+        { name: "KIUT - Sieć ciepłownicza", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_cieplowniczy", format: "image/png", transparent: true, minZoom: 16 },
+        { name: "KIUT - Inne sieci", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kiut, layers: "przewod_niezidentyfikowany,przewod_specjalny,przewod_urzadzenia", format: "image/png", transparent: true, minZoom: 16 },
+        { name: "KGESUT - Hydranty", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kgesut, layers: "hydranty", format: "image/png", transparent: true, minZoom: 16 },
+        { name: "KGESUT - Stacje ładowania", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kgesut, layers: "stacje_ladowania", format: "image/png", transparent: true, minZoom: 14 },
+        { name: "KGESUT - Turbiny wiatrowe", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kgesut, layers: "turbiny_wiatrowe", format: "image/png", transparent: true, minZoom: 12 },
+        { name: "KGESUT - Wieże telekomunikacyjne", category: "Uzbrojenie terenu", url: GEOPORTAL_SERVICES.kgesut, layers: "wieze_telekomunikacyjne", format: "image/png", transparent: true, minZoom: 14 }
     ];
 
-    // ---------- OCHRONA PRZED ZAWIESZONYM SERWEREM ----------
-    const BLANK_IMAGE = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
-    const TILE_SIZE = 512;
-    const STALL_MS = 20000;
-    const MAX_FAILS = 4;
-    const RETRY_STEPS_MS = [30000, 60000, 120000, 300000];
-    const SERVICE_HEALTH = {};
-    let blankSeq = 0;
-
-    // OpenLayers trzyma obrazki w pamięci według adresu, więc każdy pusty kafelek musi mieć własny
-    function getBlankUrl() {
-        return BLANK_IMAGE + '#' + (++blankSeq);
-    }
-
-    function getHealth(def) {
-        if (!SERVICE_HEALTH[def.url]) {
-            SERVICE_HEALTH[def.url] = { waitingSince: 0, fails: 0, step: 0, blockedUntil: 0, hadError: false, stamp: 0 };
-        }
-        return SERVICE_HEALTH[def.url];
-    }
-
-    // tylko po błędzie: nowy adres wymusza ponowne pobranie nieudanych kafelków
-    function refreshStamp(health) {
-        health.stamp = Date.now();
-        health.hadError = false;
-    }
-
-    function getServiceLayers(url) {
-        return Object.values(GEOPORTAL_LAYERS).filter(layer => layer.def.url === url && layer.isEnabled);
-    }
-
-    function getPendingImages(inst) {
-        const div = getLayerDiv(inst);
-        if (!div) return [];
-        return Array.from(div.querySelectorAll('img')).filter(img => !img.complete && /^http/.test(img.src));
-    }
-
-    function abortPendingImages(inst) {
-        getPendingImages(inst).forEach(img => { img.src = getBlankUrl(); });
-    }
-
-    function blockService(url) {
-        const health = SERVICE_HEALTH[url];
-        if (health.blockedUntil) return;
-        health.blockedUntil = Date.now() + RETRY_STEPS_MS[Math.min(health.step, RETRY_STEPS_MS.length - 1)];
-        health.step++;
-        health.waitingSince = 0;
-        getServiceLayers(url).forEach(layer => {
-            abortPendingImages(layer.instance);
-            refreshLayerUi(layer);
-        });
-    }
-
-    function retryService(url) {
-        const health = SERVICE_HEALTH[url];
-        health.blockedUntil = 0;
-        health.waitingSince = 0;
-        health.fails = MAX_FAILS - 1;
-        refreshStamp(health);
-        getServiceLayers(url).forEach(layer => {
-            layer.lastError = false;
-            layer.destroyInstance();
-            layer.updateVisibility();
-            refreshLayerUi(layer);
-        });
-    }
-
-    function checkServices() {
-        const now = Date.now();
-        Object.keys(SERVICE_HEALTH).forEach(url => {
-            const health = SERVICE_HEALTH[url];
-            if (health.blockedUntil) {
-                if (now >= health.blockedUntil) retryService(url);
-                return;
-            }
-            const waiting = getServiceLayers(url).some(layer => getPendingImages(layer.instance).length);
-            if (!waiting) health.waitingSince = 0;
-            else if (!health.waitingSince) health.waitingSince = now;
-            else if (now - health.waitingSince > STALL_MS) blockService(url);
-        });
-    }
+    const MAX_LOADS_PER_HOST = 3;
+    const MAX_TILES_PER_SOURCE = 6;
+    const LOAD_DELAY_MS = 200;
+    const WMTS_TIMEOUT_MS = 8000;
+    const WMS_TILE_TIMEOUT_MS = 20000;
+    const TILE_FAILS = 4;
+    const TILE_TRIES = 3;
+    const TILE_RETRY_MS = 3000;
+    const LOAD_TIMEOUT_MS = 20000;
+    const ERROR_RETRY_MS = 5000;
+    const MAX_FAILS = 3;
+    const BLOCK_STEPS_MS = [30000, 60000, 120000, 300000];
+    const MAX_IMAGE_SIDE = 4096;
+    const COMFORT_IMAGE_SIDE = 2560;
+    const IMAGE_MARGIN = 1.2;
+    const EARTH_RADIUS = 6378137;
+    const WORLD_HALF = Math.PI * EARTH_RADIUS;
+    const ZOOM0_RES = 2 * WORLD_HALF / 256;
+    const WMS_MIN_RES = ZOOM0_RES / Math.pow(2, 21);
+    const WMTS_3857_MAX_LEVEL = 19;
+    const WMTS_4326 = { lon: 12, lat: 56, size: 512, maxLevel: 16, res0: 30238155.714402866 * 0.00028 / (EARTH_RADIUS * Math.PI / 180) };
+    const WMTS_LIMITS = { level: 19, minX: 282263, maxX: 298123, minY: 166126, maxY: 180245 };
 
     const GEOPORTAL_LAYERS = {};
     const GEO_UI = {};
+    const SERVICE_HEALTH = {};
+    const activeLoads = new Set();
+    let loadQueue = [];
+    let tileQueue = [];
+    const activeTiles = {};
+    let refreshTimer = null;
+    let refreshAt = 0;
+    let lastZoom = null;
     let baseZIndex = 1;
     let nextOverlayZ = 3000;
     let overlayOrder = 0;
-    let geoZStyleEl = null;
+
+    function getOLMap() {
+        const map = window.W && window.W.map;
+        return map?.getOLMap?.() || map?.olMap || map || null;
+    }
+
+    function getLayerContainer() {
+        const olMap = getOLMap();
+        return olMap?.layerContainerDiv || olMap?.getLayersByName?.('roads')?.[0]?.div?.parentNode || null;
+    }
+
+    function getView() {
+        const olMap = getOLMap();
+        const extent = olMap?.getExtent?.();
+        const size = olMap?.getSize?.();
+        if (!extent || !size || !(size.w > 0) || !(size.h > 0) || !Number.isFinite(extent.left)) return null;
+        return {
+            left: extent.left,
+            right: extent.right,
+            top: extent.top,
+            bottom: extent.bottom,
+            w: size.w,
+            h: size.h,
+            res: (extent.right - extent.left) / size.w
+        };
+    }
+
+    function getHealth(service) {
+        if (!SERVICE_HEALTH[service.url]) SERVICE_HEALTH[service.url] = { fails: 0, step: 0, blockedUntil: 0, retryAt: 0 };
+        return SERVICE_HEALTH[service.url];
+    }
+
+    function resetHealth(service) {
+        Object.assign(getHealth(service), { fails: 0, step: 0, blockedUntil: 0, retryAt: 0 });
+    }
+
+    function isBlocked(service) {
+        return getHealth(service).blockedUntil > Date.now();
+    }
+
+    function blockService(service) {
+        const health = getHealth(service);
+        const delay = BLOCK_STEPS_MS[Math.min(health.step, BLOCK_STEPS_MS.length - 1)];
+        health.step++;
+        health.fails = 0;
+        health.blockedUntil = Date.now() + delay;
+        health.retryAt = health.blockedUntil;
+        return delay;
+    }
+
+    function isLayerBlocked(layer) {
+        return layer.def.sources ? layer.def.sources.every(isBlocked) : isBlocked(layer.def);
+    }
+
+    function lonToX(lon) {
+        return lon * Math.PI / 180 * EARTH_RADIUS;
+    }
+
+    function latToY(lat) {
+        return Math.log(Math.tan(Math.PI / 4 + lat * Math.PI / 360)) * EARTH_RADIUS;
+    }
+
+    function xToLon(x) {
+        return x / EARTH_RADIUS * 180 / Math.PI;
+    }
+
+    function yToLat(y) {
+        return Math.atan(Math.sinh(y / EARTH_RADIUS)) * 180 / Math.PI;
+    }
+
+    function covers(image, view) {
+        if (!image || Math.abs(image.viewRes / view.res - 1) > 0.001) return false;
+        const slack = view.res;
+        return image.left <= view.left + slack && image.right >= view.right - slack &&
+            image.bottom <= view.bottom + slack && image.top >= view.top - slack;
+    }
+
+    function getImageArea(view) {
+        const side = Math.max(view.w, view.h);
+        const ratio = side * IMAGE_MARGIN <= COMFORT_IMAGE_SIDE ? IMAGE_MARGIN : Math.max(1, COMFORT_IMAGE_SIDE / side);
+        const dx = (view.right - view.left) * (ratio - 1) / 2;
+        const dy = (view.top - view.bottom) * (ratio - 1) / 2;
+        const area = {
+            left: view.left - dx,
+            right: view.right + dx,
+            top: view.top + dy,
+            bottom: view.bottom - dy,
+            viewRes: view.res
+        };
+        const res = Math.max(view.res, WMS_MIN_RES);
+        const width = (area.right - area.left) / res;
+        const height = (area.top - area.bottom) / res;
+        const scale = Math.min(1, MAX_IMAGE_SIDE / Math.max(width, height));
+        area.width = Math.max(1, Math.round(width * scale));
+        area.height = Math.max(1, Math.round(height * scale));
+        return area;
+    }
+
+    function getWmsUrl(layer, service, crs, area) {
+        const def = layer.def;
+        const bbox = crs === 'EPSG:4326'
+            ? [yToLat(area.bottom), xToLon(area.left), yToLat(area.top), xToLon(area.right)]
+            : [area.left, area.bottom, area.right, area.top];
+        const params = new URLSearchParams({
+            SERVICE: 'WMS',
+            VERSION: '1.3.0',
+            REQUEST: 'GetMap',
+            LAYERS: def.layers,
+            STYLES: '',
+            FORMAT: def.format,
+            TRANSPARENT: def.transparent ? 'TRUE' : 'FALSE',
+            CRS: crs,
+            BBOX: bbox.join(','),
+            WIDTH: area.width,
+            HEIGHT: area.height
+        });
+        const time = layer.getTimeParam();
+        if (time) params.set('TIME', time);
+        return service.url + '?' + params.toString();
+    }
+
+    function getWmtsUrl(source, set, tile) {
+        return source.url + '?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTOFOTOMAPA&STYLE=default&FORMAT=image/jpeg' +
+            `&TILEMATRIXSET=${set}&TILEMATRIX=${set}:${tile.z}&TILEROW=${tile.y}&TILECOL=${tile.x}`;
+    }
+
+    function createImageElement() {
+        const el = document.createElement('img');
+        el.alt = '';
+        el.draggable = false;
+        el.decoding = 'async';
+        el.fetchPriority = 'low';
+        el.style.setProperty('pointer-events', 'none', 'important');
+        return el;
+    }
+
+    function getOrigin(view) {
+        const px = getOLMap().getLayerPxFromLonLat(new window.OpenLayers.LonLat(view.left, view.top));
+        return { x: Math.round(px.x), y: Math.round(px.y) };
+    }
+
+    function placeElement(el, area, view, origin) {
+        const left = Math.round((area.left - view.left) / view.res);
+        const right = Math.round((area.right - view.left) / view.res);
+        const top = Math.round((view.top - area.top) / view.res);
+        const bottom = Math.round((view.top - area.bottom) / view.res);
+        el.style.left = origin.x + left + 'px';
+        el.style.top = origin.y + top + 'px';
+        el.style.width = right - left + 'px';
+        el.style.height = bottom - top + 'px';
+    }
+
+    function getSource(layer) {
+        const index = layer.def.sources.findIndex(source => !isBlocked(source));
+        return index === -1 ? null : { index: index, source: layer.def.sources[index] };
+    }
+
+    function getGrid(source, view) {
+        if (source.type === 'wmts4326') {
+            const cos = Math.cos(yToLat((view.top + view.bottom) / 2) * Math.PI / 180);
+            const wanted = xToLon(view.res) * Math.sqrt(cos);
+            const z = Math.max(0, Math.min(WMTS_4326.maxLevel, Math.round(Math.log2(WMTS_4326.res0 / wanted))));
+            const span = WMTS_4326.res0 / Math.pow(2, z) * WMTS_4326.size;
+            return {
+                z: z,
+                minX: Math.floor((xToLon(view.left) - WMTS_4326.lon) / span),
+                maxX: Math.floor((xToLon(view.right) - WMTS_4326.lon) / span),
+                minY: Math.floor((WMTS_4326.lat - yToLat(view.top)) / span),
+                maxY: Math.floor((WMTS_4326.lat - yToLat(view.bottom)) / span),
+                area: (x, y) => ({
+                    left: lonToX(WMTS_4326.lon + x * span),
+                    right: lonToX(WMTS_4326.lon + (x + 1) * span),
+                    top: latToY(WMTS_4326.lat - y * span),
+                    bottom: latToY(WMTS_4326.lat - (y + 1) * span)
+                })
+            };
+        }
+        const zoom = Math.round(Math.log2(ZOOM0_RES / view.res));
+        const z = source.type === 'wmts3857'
+            ? Math.max(0, Math.min(WMTS_3857_MAX_LEVEL, zoom))
+            : Math.max(0, Math.min(20, zoom - 1));
+        const span = 2 * WORLD_HALF / Math.pow(2, z);
+        return {
+            z: z,
+            minX: Math.floor((view.left + WORLD_HALF) / span),
+            maxX: Math.floor((view.right + WORLD_HALF) / span),
+            minY: Math.floor((WORLD_HALF - view.top) / span),
+            maxY: Math.floor((WORLD_HALF - view.bottom) / span),
+            area: (x, y) => ({
+                left: x * span - WORLD_HALF,
+                right: (x + 1) * span - WORLD_HALF,
+                top: WORLD_HALF - y * span,
+                bottom: WORLD_HALF - (y + 1) * span,
+                width: 512,
+                height: 512
+            })
+        };
+    }
+
+    function isInWmtsBounds(area) {
+        const span = 2 * WORLD_HALF / Math.pow(2, WMTS_LIMITS.level);
+        const slack = 0.01;
+        return area.right > WMTS_LIMITS.minX * span - WORLD_HALF + slack &&
+            area.left < (WMTS_LIMITS.maxX + 1) * span - WORLD_HALF - slack &&
+            area.top > WORLD_HALF - (WMTS_LIMITS.maxY + 1) * span + slack &&
+            area.bottom < WORLD_HALF - WMTS_LIMITS.minY * span - slack;
+    }
+
+    function getNeededTiles(layer, view) {
+        const current = getSource(layer);
+        if (!current) return null;
+        const grid = getGrid(current.source, view);
+        const midX = (view.left + view.right) / 2;
+        const midY = (view.top + view.bottom) / 2;
+        const tiles = [];
+        for (let x = grid.minX; x <= grid.maxX; x++) {
+            for (let y = grid.minY; y <= grid.maxY; y++) {
+                const area = grid.area(x, y);
+                if (current.source.type !== 'wms' && !isInWmtsBounds(area)) continue;
+                tiles.push({
+                    key: `${current.index}/${grid.z}/${x}/${y}`,
+                    group: `${current.index}/${grid.z}`,
+                    source: current.source,
+                    x: x,
+                    y: y,
+                    z: grid.z,
+                    area: area,
+                    far: Math.hypot((area.left + area.right) / 2 - midX, (area.top + area.bottom) / 2 - midY)
+                });
+            }
+        }
+        return tiles.sort((a, b) => a.far - b.far);
+    }
+
+    function getTileUrl(layer, tile) {
+        if (tile.source.type === 'wmts3857') return getWmtsUrl(tile.source, 'EPSG:3857', tile);
+        if (tile.source.type === 'wmts4326') return getWmtsUrl(tile.source, 'EPSG:4326', tile);
+        return getWmsUrl(layer, tile.source, tile.source.crs, tile.area);
+    }
+
+    function isBlankTile(el) {
+        try {
+            const canvas = document.createElement('canvas');
+            canvas.width = canvas.height = 16;
+            const context = canvas.getContext('2d', { willReadFrequently: true });
+            context.drawImage(el, 0, 0, 16, 16);
+            const data = context.getImageData(0, 0, 16, 16).data;
+            let white = true;
+            let black = true;
+            for (let i = 0; i < data.length && (white || black); i += 4) {
+                if (Math.min(data[i], data[i + 1], data[i + 2]) < 252) white = false;
+                if (Math.max(data[i], data[i + 1], data[i + 2]) > 3) black = false;
+            }
+            return white || black;
+        } catch (err) {
+            return false;
+        }
+    }
+
+    function stopTile(tile) {
+        if (tile.state !== 'loading') return;
+        activeTiles[tile.source.url]--;
+        clearTimeout(tile.timer);
+        tile.el.onload = null;
+        tile.el.onerror = null;
+    }
+
+    function dropTile(layer, tile) {
+        if (tile.state === 'loading') {
+            stopTile(tile);
+            tile.el.removeAttribute('src');
+        }
+        if (tile.el) tile.el.remove();
+        tile.state = 'dropped';
+        layer.tiles.delete(tile.key);
+    }
+
+    function dropTiles(layer) {
+        Array.from(layer.tiles.values()).forEach(tile => dropTile(layer, tile));
+        tileQueue = tileQueue.filter(item => item.layer !== layer);
+    }
+
+    function pruneTiles(layer, view, needed) {
+        const neededKeys = new Set(needed.map(tile => tile.key));
+        const group = needed.length ? needed[0].group : null;
+        const ready = needed.every(tile => ['loaded', 'blank', 'failed'].includes(layer.tiles.get(tile.key)?.state));
+        const marginX = view.right - view.left;
+        const marginY = view.top - view.bottom;
+        layer.tiles.forEach(tile => {
+            if (neededKeys.has(tile.key)) return;
+            const near = tile.area.right > view.left - marginX && tile.area.left < view.right + marginX &&
+                tile.area.top > view.bottom - marginY && tile.area.bottom < view.top + marginY;
+            const keep = tile.group === group ? near : near && !ready;
+            if (tile.state !== 'loaded' || !keep) dropTile(layer, tile);
+        });
+    }
+
+    function finishTile(layer, tile, state) {
+        stopTile(tile);
+        tile.state = state;
+        const view = getView();
+        const needed = view && getNeededTiles(layer, view);
+        if (needed) pruneTiles(layer, view, needed);
+        pumpTiles();
+    }
+
+    function onTileLoad(layer, tile) {
+        resetHealth(tile.source);
+        if (tile.source.type === 'wmts4326' && isBlankTile(tile.el)) {
+            finishTile(layer, tile, 'blank');
+            return;
+        }
+        const view = getView();
+        const container = getLayerContainer();
+        if (view && container) {
+            placeElement(tile.el, tile.area, view, getOrigin(view));
+            tile.el.style.zIndex = tile.z;
+            layer.getDiv(container).appendChild(tile.el);
+        }
+        finishTile(layer, tile, 'loaded');
+        if (layer.lastError) {
+            layer.lastError = false;
+            refreshLayerUi(layer);
+        }
+    }
+
+    function onTileFail(layer, tile) {
+        stopTile(tile);
+        tile.el.removeAttribute('src');
+        tile.tries++;
+        tile.state = tile.tries < TILE_TRIES ? 'retry' : 'failed';
+        tile.retryAt = Date.now() + TILE_RETRY_MS;
+
+        const health = getHealth(tile.source);
+        if (!isBlocked(tile.source) && ++health.fails >= TILE_FAILS) {
+            const delay = blockService(tile.source);
+            getLayersOfService(tile.source.url).forEach(other => {
+                other.tiles.forEach(item => {
+                    if (item.source === tile.source && item.state !== 'loaded') dropTile(other, item);
+                });
+                other.lastError = isLayerBlocked(other);
+                refreshLayerUi(other);
+            });
+            scheduleRefresh(getSource(layer) ? 0 : delay + 50);
+        } else {
+            scheduleRefresh(TILE_RETRY_MS + 50);
+        }
+        pumpTiles();
+    }
+
+    function startTile(layer, tile) {
+        const el = createImageElement();
+        tile.el = el;
+        tile.state = 'loading';
+        activeTiles[tile.source.url] = (activeTiles[tile.source.url] || 0) + 1;
+        if (tile.source.type === 'wmts4326') el.crossOrigin = 'anonymous';
+        el.onload = () => onTileLoad(layer, tile);
+        el.onerror = () => onTileFail(layer, tile);
+        tile.timer = setTimeout(() => onTileFail(layer, tile),
+            tile.source.type === 'wms' ? WMS_TILE_TIMEOUT_MS : WMTS_TIMEOUT_MS);
+        el.src = getTileUrl(layer, tile);
+    }
+
+    function pumpTiles() {
+        const waiting = [];
+        tileQueue.forEach(item => {
+            if (item.tile.state !== 'queued' || item.layer.tiles.get(item.tile.key) !== item.tile) return;
+            if ((activeTiles[item.tile.source.url] || 0) >= MAX_TILES_PER_SOURCE) waiting.push(item);
+            else startTile(item.layer, item.tile);
+        });
+        tileQueue = waiting;
+    }
+
+    function refreshTiles(layer, view) {
+        tileQueue = tileQueue.filter(item => item.layer !== layer);
+        const needed = getNeededTiles(layer, view);
+        if (!needed) return;
+        pruneTiles(layer, view, needed);
+        const now = Date.now();
+        needed.forEach(wanted => {
+            let tile = layer.tiles.get(wanted.key);
+            if (!tile) {
+                tile = Object.assign(wanted, { state: 'queued', tries: 0, retryAt: 0, el: null, timer: null });
+                layer.tiles.set(tile.key, tile);
+            } else if (tile.state === 'retry' && tile.retryAt <= now) {
+                tile.state = 'queued';
+            }
+            if (tile.state === 'queued') tileQueue.push({ layer: layer, tile: tile });
+        });
+    }
+
+    function moveTiles(layer, view, origin) {
+        const needed = layer.effectiveVisible() ? getNeededTiles(layer, view) : null;
+        if (needed) pruneTiles(layer, view, needed);
+        layer.tiles.forEach(tile => {
+            if (tile.state === 'loaded') placeElement(tile.el, tile.area, view, origin);
+        });
+    }
+
+    function placeImage(layer, view, origin) {
+        const image = layer.image;
+        if (!image) return;
+        const scale = image.viewRes / view.res;
+        const visible = scale <= 8 && scale >= 0.125;
+        image.el.style.display = visible ? 'block' : 'none';
+        if (visible) placeElement(image.el, image, view, origin || getOrigin(view));
+    }
+
+    function dropImage(layer) {
+        if (!layer.image) return;
+        layer.image.el.remove();
+        layer.image = null;
+    }
+
+    function cancelLoad(layer) {
+        loadQueue = loadQueue.filter(item => item !== layer);
+        const job = layer.job;
+        if (!job) return;
+        layer.job = null;
+        activeLoads.delete(job);
+        clearTimeout(job.timer);
+        job.el.onload = null;
+        job.el.onerror = null;
+        job.el.removeAttribute('src');
+    }
+
+    function finishLoad(layer, job) {
+        layer.job = null;
+        activeLoads.delete(job);
+        clearTimeout(job.timer);
+        job.el.onload = null;
+        job.el.onerror = null;
+    }
+
+    function failLoad(layer, job, timedOut) {
+        if (layer.job !== job) return;
+        finishLoad(layer, job);
+        job.el.removeAttribute('src');
+        layer.lastError = true;
+
+        const health = getHealth(layer.def);
+        health.fails += timedOut ? MAX_FAILS : 1;
+        let delay = ERROR_RETRY_MS;
+        if (isBlocked(layer.def)) {
+            delay = health.blockedUntil - Date.now();
+        } else if (health.fails >= MAX_FAILS) {
+            delay = blockService(layer.def);
+            getLayersOfService(layer.def.url).forEach(other => {
+                cancelLoad(other);
+                refreshLayerUi(other);
+            });
+        } else {
+            health.retryAt = Date.now() + delay;
+        }
+        refreshLayerUi(layer);
+        scheduleRefresh(delay + 50);
+        pumpQueue();
+    }
+
+    function showLoadedImage(layer, job) {
+        if (layer.job !== job) return;
+        finishLoad(layer, job);
+
+        resetHealth(layer.def);
+        layer.lastError = false;
+
+        const view = getView();
+        const container = getLayerContainer();
+        if (view && container && layer.effectiveVisible()) {
+            const div = layer.getDiv(container);
+            const old = layer.image;
+            layer.image = Object.assign({ el: job.el }, job.area);
+            placeImage(layer, view);
+            div.appendChild(job.el);
+            if (old) old.el.remove();
+        }
+        refreshLayerUi(layer);
+        pumpQueue();
+    }
+
+    function startLoad(layer, view) {
+        const el = createImageElement();
+        const area = getImageArea(view);
+        const job = { el: el, area: area, timer: null, host: getHost(layer) };
+        layer.job = job;
+        activeLoads.add(job);
+
+        el.onload = () => {
+            const show = () => showLoadedImage(layer, job);
+            if (el.decode) el.decode().then(show, show);
+            else show();
+        };
+        el.onerror = () => failLoad(layer, job, false);
+        job.timer = setTimeout(() => failLoad(layer, job, true), LOAD_TIMEOUT_MS);
+        el.src = getWmsUrl(layer, layer.def, 'EPSG:3857', area);
+    }
+
+    function needsLoad(layer, view) {
+        return layer.effectiveVisible() && !covers(layer.image, view) && !(layer.job && covers(layer.job.area, view));
+    }
+
+    function getHost(layer) {
+        return new URL(layer.def.url).host;
+    }
+
+    function countActive(host) {
+        return Array.from(activeLoads).filter(job => job.host === host).length;
+    }
+
+    function pumpQueue() {
+        const view = getView();
+        if (!view) return;
+        const waiting = [];
+        loadQueue.forEach(layer => {
+            if (!needsLoad(layer, view) || getHealth(layer.def).retryAt > Date.now()) return;
+            if (countActive(getHost(layer)) >= MAX_LOADS_PER_HOST) waiting.push(layer);
+            else startLoad(layer, view);
+        });
+        loadQueue = waiting;
+    }
+
+    function scheduleRefresh(delay) {
+        const at = Date.now() + delay;
+        if (refreshTimer && refreshAt <= at) return;
+        clearTimeout(refreshTimer);
+        refreshAt = at;
+        refreshTimer = setTimeout(refreshLayers, delay);
+    }
+
+    function refreshLayers() {
+        clearTimeout(refreshTimer);
+        refreshTimer = null;
+
+        const enabled = Object.values(GEOPORTAL_LAYERS).filter(layer => layer.isEnabled);
+        if (!enabled.length) return;
+
+        const view = getView();
+        if (!view || !getLayerContainer()) {
+            scheduleRefresh(1000);
+            return;
+        }
+
+        const now = Date.now();
+        let nextRetry = Infinity;
+        loadQueue = [];
+        enabled.forEach(layer => {
+            refreshLayerUi(layer);
+            if (layer.def.sources) {
+                if (!layer.effectiveVisible()) return;
+                refreshTiles(layer, view);
+                layer.tiles.forEach(tile => {
+                    if (tile.state === 'retry') nextRetry = Math.min(nextRetry, tile.retryAt);
+                });
+                if (isLayerBlocked(layer)) {
+                    nextRetry = Math.min(nextRetry, ...layer.def.sources.map(source => getHealth(source).blockedUntil));
+                }
+                return;
+            }
+            if (!needsLoad(layer, view)) return;
+            cancelLoad(layer);
+            const retryAt = getHealth(layer.def).retryAt;
+            if (retryAt > now) nextRetry = Math.min(nextRetry, retryAt);
+            else loadQueue.push(layer);
+        });
+        pumpQueue();
+        pumpTiles();
+        if (nextRetry !== Infinity) scheduleRefresh(Math.max(0, nextRetry - now) + 50);
+    }
+
+    function getLayersOfService(url) {
+        return Object.values(GEOPORTAL_LAYERS).filter(layer => layer.isEnabled && (layer.def.sources || [layer.def]).some(service => service.url === url));
+    }
+
+    function onMapMove() {
+        try {
+            const enabled = Object.values(GEOPORTAL_LAYERS).filter(layer => layer.isEnabled);
+            if (!enabled.length) return;
+            const view = getView();
+            if (!view) return;
+
+            const zoom = window.W.map.getZoom();
+            const zoomChanged = zoom !== lastZoom;
+            lastZoom = zoom;
+
+            const origin = getOrigin(view);
+            enabled.forEach(layer => {
+                if (layer.job && !covers(layer.job.area, view)) cancelLoad(layer);
+                if (zoomChanged) layer.applyVisibility();
+                if (layer.def.sources) moveTiles(layer, view, origin);
+                else placeImage(layer, view, origin);
+            });
+            clearTimeout(refreshTimer);
+            refreshTimer = null;
+            scheduleRefresh(LOAD_DELAY_MS);
+        } catch (err) {
+            console.error('[WME Geoportal]', err);
+        }
+    }
 
     function defaultGeoSettings() {
         return { enabledLayers: {}, layerOpacity: {}, timeValues: {}, groupOpen: true, categoryOpen: {} };
@@ -280,7 +828,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         });
         try {
             localStorage.setItem(SETTINGS_STORAGE_KEY, JSON.stringify(settings));
-        } catch (e) { /* skip */ }
+        } catch (e) {}
     }
 
     function saveGeoSettingsDebounced() {
@@ -303,7 +851,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         }
         if (ui.hintEl) {
             let hint = '';
-            if (layer.isEnabled && getHealth(layer.def).blockedUntil) {
+            if (layer.isEnabled && isLayerBlocked(layer)) {
                 hint = 'Serwer Geoportalu nie odpowiada. Spróbuję ponownie automatycznie.';
             } else if (layer.lastError) {
                 hint = 'Błąd serwera WMS. Spróbuj ponownie za chwilę.';
@@ -327,7 +875,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
     function createGeoLayer(def) {
         const settings = getGeoSettings();
         const order = def.base ? null : overlayOrder++;
-        const layerObj = {
+        GEOPORTAL_LAYERS[def.name] = {
             def: def,
             name: def.name,
             overlayOrder: order,
@@ -337,12 +885,15 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                 ? (parseInt(settings.timeValues[def.name], 10) || def.defaultTime)
                 : null,
             zIndex: def.base ? baseZIndex : nextOverlayZ + order,
-            instance: null,
+            div: null,
+            image: null,
+            job: null,
+            tiles: new Map(),
+            order: Object.keys(GEOPORTAL_LAYERS).length,
             lastError: false,
 
             getTimeParam: function () {
                 if (!this.def.timeRange || this.timeValue == null) return null;
-
                 return this.timeValue + '-07-01';
             },
 
@@ -356,126 +907,66 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                 return true;
             },
 
-            applyStyle: function () {
-                if (!this.instance) return;
-                const el = getLayerDiv(this.instance);
-                if (!el) return;
-                el.classList.add('geo-portal-layer');
-                el.dataset.geoLayer = this.name;
-                pinZ(this.instance, this.zIndex);
-            },
-
-            updateVisibility: function () {
-                if (this.effectiveVisible()) {
-                    const inst = this.getInstance();
-                    inst.setVisibility(true);
-                    inst.setOpacity(this.opacity);
-                    this.applyStyle();
-                } else if (this.instance) {
-                    this.instance.setVisibility(false);
+            getDiv: function (container) {
+                if (!this.div) {
+                    this.div = document.createElement('div');
+                    this.div.className = 'geo-portal-layer';
+                    this.div.dataset.geoLayer = this.name;
+                    this.div.style.opacity = this.opacity;
+                    this.div.style.zIndex = this.zIndex;
+                    this.div.style.setProperty('pointer-events', 'none', 'important');
                 }
+                if (this.div.parentNode !== container) {
+                    const next = Object.values(GEOPORTAL_LAYERS)
+                        .filter(layer => layer.order > this.order && layer.div?.parentNode === container)
+                        .sort((a, b) => a.order - b.order)[0];
+                    container.insertBefore(this.div, next ? next.div : null);
+                }
+                return this.div;
             },
 
-            getInstance: function () {
-                if (this.instance) return this.instance;
-                const self = this;
-                const def = this.def;
-
-                const wms = new window.OpenLayers.Layer.WMS(def.name, def.url, {
-                    layers: def.layers,
-                    transparent: def.transparent ? "true" : "false",
-                    format: def.format,
-                    version: "1.3.0"
-                }, {
-                    isBaseLayer: false,
-                    visibility: false,
-                    singleTile: !def.tiled,
-                    transitionEffect: "resize",
-                    buffer: 0,
-                    tileSize: new window.OpenLayers.Size(TILE_SIZE, TILE_SIZE),
-                    getURL: function (bounds) {
-                        // OpenLayers pyta o kafelki, zanim warstwa zostanie ukryta po zmianie zoomu
-                        if (!self.effectiveVisible() || getHealth(def).blockedUntil) return getBlankUrl();
-
-                        let b = bounds.clone();
-                        if (this.adjustBounds) b = this.adjustBounds(b);
-                        const imageSize = this.getImageSize(b);
-                        let bbox;
-                        if (def.crs === "EPSG:4326") {
-
-                            const ol = window.OpenLayers;
-                            b.transform(new ol.Projection("EPSG:900913"), new ol.Projection("EPSG:4326"));
-
-                            bbox = b.toArray(true).join(',');
-                        } else {
-                            bbox = b.toArray().join(',');
-                        }
-                        const params = {
-                            BBOX: bbox,
-                            WIDTH: imageSize.w,
-                            HEIGHT: imageSize.h
-                        };
-                        const timeParam = self.getTimeParam();
-                        if (timeParam) params.TIME = timeParam;
-                        if (getHealth(def).stamp) params._ = getHealth(def).stamp;
-                        return this.getFullRequestString(params);
-                    },
-                    getFullRequestString: function () {
-
-                        try {
-                            delete this.params.SRS;
-                            delete this.params.srs;
-                        } catch (e) { /* skip */ }
-                        this.params.CRS = def.crs || "EPSG:3857";
-                        const url = window.OpenLayers.Layer.Grid.prototype.getFullRequestString.apply(this, arguments);
-                        return url
-                            .replace(/([?&])SRS=[^&]*&/gi, '$1')
-                            .replace(/([?&])SRS=[^&]*/gi, '');
-                    }
-                });
-
-                this.instance = wms;
-                wms.setOpacity(this.opacity);
-                window.W.map.addLayer(wms);
-                pinZ(wms, this.zIndex);
-                refreshZStyles();
-                if (wms.setVisibility) wms.setVisibility(false);
-                return wms;
+            applyVisibility: function () {
+                const visible = this.effectiveVisible();
+                if (!visible) {
+                    cancelLoad(this);
+                    dropImage(this);
+                    dropTiles(this);
+                }
+                if (this.div) this.div.style.display = visible ? 'block' : 'none';
+                refreshLayerUi(this);
             },
 
-            destroyInstance: function () {
-                if (!this.instance) return;
-                const inst = this.instance;
-                this.instance = null;
-                Z_PIN.delete(inst);
-                abortPendingImages(inst);
-                try { window.W.map.removeLayer(inst); } catch (e) { /* skip */ }
-                try {
-                    const layers = window.W && window.W.map && window.W.map.layers;
-                    const idx = layers ? layers.indexOf(inst) : -1;
-                    if (idx !== -1) layers.splice(idx, 1);
-                } catch (e) { /* skip */ }
-                try {
-                    if (inst.div && inst.div.parentNode) inst.div.parentNode.removeChild(inst.div);
-                } catch (e) { /* skip */ }
-                try { inst.destroy(); } catch (e) { /* skip */ }
-                refreshZStyles();
+            remove: function () {
+                cancelLoad(this);
+                dropImage(this);
+                dropTiles(this);
+                if (this.div) this.div.remove();
+                this.div = null;
+            },
+
+            setZIndex: function (z) {
+                this.zIndex = z;
+                if (this.div) this.div.style.zIndex = z;
             },
 
             setVisibility: function (v) {
                 this.isEnabled = !!v;
-                if (this.isEnabled) this.lastError = false;
-
-                if (!this.isEnabled) this.destroyInstance();
-                else if (getHealth(this.def).blockedUntil) retryService(this.def.url);
-                else if (getHealth(this.def).hadError) refreshStamp(getHealth(this.def));
-                this.updateVisibility();
-                refreshLayerUi(this);
+                this.lastError = false;
+                if (this.isEnabled) {
+                    (this.def.sources || [this.def]).forEach(resetHealth);
+                    this.applyVisibility();
+                    scheduleRefresh(0);
+                } else {
+                    this.remove();
+                    refreshLayerUi(this);
+                    pumpQueue();
+                    pumpTiles();
+                }
             },
 
             setOpacity: function (o) {
                 this.opacity = Math.max(0, Math.min(1, o));
-                if (this.instance) this.instance.setOpacity(this.opacity);
+                if (this.div) this.div.style.opacity = this.opacity;
             },
 
             setTime: function (year) {
@@ -487,101 +978,16 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                 y = Math.max(min, Math.min(max, y));
                 if (y === this.timeValue) return;
                 this.timeValue = y;
-
-                this.destroyInstance();
-                if (this.isEnabled) this.updateVisibility();
+                cancelLoad(this);
+                dropImage(this);
+                dropTiles(this);
                 refreshLayerUi(this);
+                if (this.isEnabled) scheduleRefresh(0);
             }
         };
-
-        GEOPORTAL_LAYERS[def.name] = layerObj;
-    }
-
-    const Z_PIN = new Map();
-
-    function armZPin() {
-        const map = window.W && window.W.map;
-        if (!map || map._geoZPinArmed) return;
-        map._geoZPinArmed = true;
-        const original = map.setLayerZIndex;
-        map.setLayerZIndex = function (layer, idx) {
-            const z = Z_PIN.get(layer);
-            if (z != null) {
-                try {
-                    layer.zIndex = z;
-                    if (layer.div) layer.div.style.setProperty('z-index', String(z), 'important');
-                } catch (e) { /* skip */ }
-                return;
-            }
-            return original.call(this, layer, idx);
-        };
-    }
-
-    function cssEscapeId(id) {
-        try {
-            if (window.CSS && typeof window.CSS.escape === 'function') return window.CSS.escape(id);
-        } catch (e) { /* skip */ }
-        return String(id).replace(/([^a-zA-Z0-9_-])/g, '\\$1');
-    }
-
-    function getLayerDiv(inst) {
-        if (!inst) return null;
-        try {
-            if (inst.div) return inst.div;
-            if (typeof inst.getElement === 'function') return inst.getElement();
-        } catch (e) { /* skip */ }
-        return null;
-    }
-
-    function disableLayerPointerEvents(inst) {
-        const div = getLayerDiv(inst);
-        if (!div) return;
-        try {
-            div.style.setProperty('pointer-events', 'none', 'important');
-        } catch (e) { /* skip */ }
-    }
-
-    function pinZ(layer, z) {
-        if (!layer) return;
-        Z_PIN.set(layer, z);
-        armZPin();
-        try { layer.zIndex = z; } catch (e) { /* skip */ }
-        const div = getLayerDiv(layer);
-        try { if (div) div.style.setProperty('z-index', String(z), 'important'); } catch (e) { /* skip */ }
-
-        disableLayerPointerEvents(layer);
-    }
-
-    function refreshZStyles() {
-        if (!document.head) return;
-        if (!geoZStyleEl) {
-            geoZStyleEl = document.createElement('style');
-            geoZStyleEl.id = 'geo-portal-zstyle';
-            document.head.appendChild(geoZStyleEl);
-        }
-        const rules = [];
-        Object.keys(GEOPORTAL_LAYERS).forEach(name => {
-            const layer = GEOPORTAL_LAYERS[name];
-            const inst = layer.instance;
-            if (!inst) return;
-            const div = getLayerDiv(inst);
-            const id = (div && div.id) || inst.id;
-            if (id) {
-                const esc = cssEscapeId(id);
-                rules.push('#' + esc + '{z-index:' + layer.zIndex + ' !important;pointer-events:none !important;}');
-                rules.push('#' + esc + ' *{pointer-events:none !important;}');
-            }
-            try {
-                if (div) div.style.setProperty('z-index', String(layer.zIndex), 'important');
-            } catch (e) { /* skip */ }
-            disableLayerPointerEvents(inst);
-        });
-        const css = rules.join('\n');
-        if (geoZStyleEl.textContent !== css) geoZStyleEl.textContent = css;
     }
 
     function getRoadsZIndex() {
-
         try {
             const map = window.W && window.W.map;
             if (map && typeof map.getLayerByUniqueName === 'function') {
@@ -597,7 +1003,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                     }
                 }
             }
-        } catch (e) { /* skip */ }
+        } catch (e) {}
 
         try {
             const map = window.W && window.W.map;
@@ -612,41 +1018,27 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                     if (isFinite(z)) return z;
                 }
             }
-        } catch (e) { /* skip */ }
+        } catch (e) {}
 
         try {
             const z = wmeSDK.Map.getLayerZIndex({ layerName: 'roads' });
             if (typeof z === 'number' && isFinite(z)) return z;
-        } catch (e) { /* skip */ }
+        } catch (e) {}
 
         return null;
     }
 
-    function updateBaseZIndex(force) {
-
+    function updateBaseZIndex() {
         const roadsZ = getRoadsZIndex();
         if (roadsZ == null) return;
 
-        const newBaseZ = Math.max(1, roadsZ - 3);
-        const newOverlayZ = Math.max(3000, roadsZ + 1000);
+        baseZIndex = Math.max(1, roadsZ - 3);
+        nextOverlayZ = Math.max(3000, roadsZ + 1000);
 
-        const baseChanged = newBaseZ !== baseZIndex;
-        const overlayChanged = newOverlayZ !== nextOverlayZ;
-        baseZIndex = newBaseZ;
-        nextOverlayZ = newOverlayZ;
-
-        Object.keys(GEOPORTAL_LAYERS).forEach(name => {
-            const layer = GEOPORTAL_LAYERS[name];
+        Object.values(GEOPORTAL_LAYERS).forEach(layer => {
             const z = layer.def.base ? baseZIndex : nextOverlayZ + layer.overlayOrder;
-            if (z !== layer.zIndex) {
-                layer.zIndex = z;
-                pinZ(layer.instance, z);
-            } else if (force && layer.instance) {
-                pinZ(layer.instance, z);
-            }
+            if (z !== layer.zIndex) layer.setZIndex(z);
         });
-
-        if (baseChanged || overlayChanged || force) refreshZStyles();
     }
 
     function resetGeoportalSettings() {
@@ -656,7 +1048,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
             layer.lastError = false;
             layer.opacity = 1.0;
             if (layer.def.timeRange) layer.timeValue = layer.def.defaultTime;
-            layer.destroyInstance();
+            layer.remove();
             refreshLayerUi(layer);
         });
         saveGeoSettings();
@@ -665,12 +1057,22 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
     function addStyles() {
         const style = document.createElement("style");
         style.textContent = `
-            .geo-portal-layer,
-            .geo-portal-layer *,
-            .geo-portal-layer img,
-            .geo-portal-layer div {
+            .geo-portal-layer {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 0;
+                height: 0;
                 pointer-events: none !important;
-                cursor: default !important;
+            }
+            .geo-portal-layer img {
+                position: absolute;
+                max-width: none !important;
+                max-height: none !important;
+                margin: 0 !important;
+                padding: 0 !important;
+                border: 0 !important;
+                pointer-events: none !important;
             }
             .geo-layer-slider-container {
                 padding-left: 30px;
@@ -784,7 +1186,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
             #geo-address-popup.geo-address--closing { opacity: 0; transform: translateY(8px) scale(0.97); pointer-events: none; }
             #geo-address-popup .geo-address-body { padding: 8px 10px 10px; }
             @keyframes geo-address-in { from { opacity: 0; transform: translateY(10px) scale(0.96); } }
-            
+
             #geo-address-popup .geo-address-header {
                 display: flex;
                 align-items: center;
@@ -993,9 +1395,8 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                         lData.setOpacity(val);
                         if (val > 0 && !lData.isEnabled) {
                             checkbox.checked = true;
-                            lData.isEnabled = true;
                             sliderDiv.classList.add('visible');
-                            lData.updateVisibility();
+                            lData.setVisibility(true);
                         }
                         saveGeoSettingsDebounced();
                         refreshLayerUi(lData);
@@ -1079,60 +1480,6 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         refreshAllLayerUi();
     }
 
-    function installLayerErrorHandlers() {
-        const getLayer = e => {
-            const t = e.target;
-            if (!t || t.tagName !== 'IMG' || !/^http/.test(t.src)) return null;
-            const container = t.closest('.geo-portal-layer');
-            return (container && GEOPORTAL_LAYERS[container.dataset.geoLayer]) || null;
-        };
-
-        // zdarzenie "load" obrazka nie dociera do window, dlatego nasłuch jest na document
-        document.addEventListener('error', e => {
-            const layer = getLayer(e);
-            if (!layer) return;
-            const health = getHealth(layer.def);
-            health.waitingSince = 0;
-            health.hadError = true;
-            if (++health.fails >= MAX_FAILS) blockService(layer.def.url);
-            if (!layer.lastError) {
-                layer.lastError = true;
-                refreshLayerUi(layer);
-            }
-        }, true);
-
-        document.addEventListener('load', e => {
-            const layer = getLayer(e);
-            if (!layer) return;
-            const health = getHealth(layer.def);
-            health.waitingSince = 0;
-            health.fails = 0;
-            health.step = 0;
-            if (layer.lastError) {
-                layer.lastError = false;
-                refreshLayerUi(layer);
-            }
-        }, true);
-
-        setInterval(checkServices, 2000);
-    }
-
-    let lastZoom = null;
-
-    function onMapMove() {
-        const zoom = window.W.map.getZoom();
-        if (zoom === lastZoom) return;
-        lastZoom = zoom;
-
-        updateBaseZIndex();
-        Object.values(GEOPORTAL_LAYERS).forEach(layer => {
-            if (!layer.isEnabled) return;
-            layer.updateVisibility();
-            refreshLayerUi(layer);
-        });
-    }
-
-    // ---------- ADDRESS (ALT + CLICK) ----------
     const ADDRESS_EVENT = 'wme-addons:address';
     const ADDRESS_MAX_ITEMS = 5;
     const ADDRESS_CACHE_MS = 5 * 60 * 1000;
@@ -1222,11 +1569,6 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
                 ontimeout: () => reject(new Error('timeout'))
             });
         });
-    }
-
-    function getOLMap() {
-        const map = window.W && window.W.map;
-        return map?.getOLMap?.() || map?.olMap || map || null;
     }
 
     function isMapTarget(target) {
@@ -1344,7 +1686,6 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         return data;
     }
 
-    // WME Addons potwierdza odbiór przez preventDefault(). Brak potwierdzenia = skryptu nie ma albo jest wyłączony.
     function sendToWmeAddons(data) {
         const event = new CustomEvent(ADDRESS_EVENT, { cancelable: true, detail: JSON.stringify(data) });
         return !document.dispatchEvent(event);
@@ -1408,7 +1749,7 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
         if (down && Math.hypot(e.clientX - down.x, e.clientY - down.y) > ADDRESS_DRAG_PX) return;
         try {
             if (wmeSDK.Editing.isDrawingInProgress()) return;
-        } catch (err) { /* skip */ }
+        } catch (err) {}
 
         const pos = getClickLonLat(e);
         if (!pos) return;
@@ -1449,25 +1790,17 @@ const SETTINGS_STORAGE_KEY = 'wme-geoportal-settings';
             return;
         }
 
-        updateBaseZIndex(true);
+        updateBaseZIndex();
         LAYER_DEFS.forEach(def => createGeoLayer(def));
+        updateBaseZIndex();
 
-        installLayerErrorHandlers();
         window.W.map.events.register("moveend", window.W.map, onMapMove);
-        onMapMove();
+        lastZoom = window.W.map.getZoom();
         injectIntoWmeLayerSwitcher();
         initAddressClick();
+        scheduleRefresh(1000);
 
-        setTimeout(updateBaseZIndex, 1000);
-        setTimeout(updateBaseZIndex, 3000);
-        setInterval(() => updateBaseZIndex(false), 1000);
-        try {
-            if (wmeSDK.Events && typeof wmeSDK.Events.on === 'function') {
-                ['wme-map-layer-added', 'wme-map-layer-changed', 'wme-map-layer-removed'].forEach(ev => {
-                    wmeSDK.Events.on({ eventName: ev, eventHandler: () => updateBaseZIndex(false) });
-                });
-            }
-        } catch (e) { /* skip */ }
+        setInterval(updateBaseZIndex, 2000);
     }
 
     PAGE.SDK_INITIALIZED.then(() => {
