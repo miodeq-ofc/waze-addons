@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-28T20:59:49.943Z",
+  "updatedAt": "2026-12-28T21:00:14.734Z",
   "texts": {
     "eventName": "Mentor Café",
     "year": "2026",
@@ -31,7 +31,7 @@
     "colDone": "Status",
     "colActions": "Akcje",
     "mapEyebrow": "Miejsce spotkania",
-    "mapTitle": "Gdzie się spotykamy",
+    "mapTitle": "Gdzie się spotkaliśmy",
     "mapText": "Qubus Hotel Łódź — 19 grudnia, 9:00, sala konferencyjna",
     "mapEmbed": "https://embed.waze.com/iframe?zoom=17&lat=51.757544&lon=19.449296&pin=1&ct=livemap",
     "footerVersion": "Wersja 2026.10"
